@@ -293,13 +293,23 @@ nav.tabs button[aria-current=page]{color:var(--accent);font-weight:800}
 .cart{position:sticky;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:4;box-shadow:0 10px 30px rgba(0,0,0,.35);margin-top:10px;background:var(--surface);border:1px solid var(--accent);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:10px}
 .cart .items{display:flex;flex-wrap:wrap;gap:6px}.cart .items button{min-height:34px;padding:4px 10px;font-size:13px}
 .cart .go{display:flex;gap:8px}.cart .go .btn{flex:1}
+.inst-btn{width:100%;min-height:48px;border-radius:14px;border:1px dashed var(--accent);background:transparent;color:var(--accent);font-weight:800;font-size:15px;cursor:pointer;margin-top:6px}
+.inst-top{margin:0 0 12px}
+.inst-ov{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:60;display:flex;align-items:flex-end;justify-content:center;padding:16px}
+.inst-ov[hidden]{display:none}
+.inst-card{background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:22px;padding:20px;max-width:440px;width:100%;display:flex;flex-direction:column;gap:12px}
+.inst-card h3{margin:0;font-family:var(--f-display);font-size:24px;letter-spacing:.03em;text-transform:uppercase}
+.inst-card ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;line-height:1.4}
+.inst-card p{margin:0;color:var(--muted);font-size:14px}
 </style>
 </head><body>
+<div class="inst-ov" id="instOv" hidden><div class="inst-card" role="dialog" aria-modal="true" aria-labelledby="instT"><h3 id="instT">Instalar o app</h3><div id="instBody"></div><button class="btn primary" id="instClose" type="button">Entendi</button></div></div>
 
 <div class="auth" id="authBox">
   <div class="box">
     <div class="logo"><img src="icon-192.png" alt=""><div><small>Caixa da barbearia</small><b>Sholla</b></div></div>
     <div id="aLoading"><p style="color:var(--muted)">Carregando…</p></div>
+    <button class="inst-btn" data-install="1" type="button" hidden>📲 Instalar o app no celular</button>
     <div id="aPick" hidden style="display:flex;flex-direction:column;gap:14px">
       <h2>Quem está atendendo?</h2>
       <div class="blist" id="aBarbs"></div>
@@ -340,7 +350,8 @@ nav.tabs button[aria-current=page]{color:var(--accent);font-weight:800}
   <div id="notice" class="notice" hidden></div>
 
   <!-- LANÇAR -->
-  <section class="view" id="v-lancar">
+  <button class="inst-btn inst-top" data-install="1" type="button" hidden>📲 Instalar o app na tela inicial</button>
+<section class="view" id="v-lancar">
     <div class="daybar">
       <label style="flex:1;min-width:150px">Data do lançamento<input type="date" id="fDate"></label>
     </div>
@@ -1478,6 +1489,28 @@ MOON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2
  let cur="dark";try{cur=localStorage.getItem("sholla-tema")==="light"?"light":"dark"}catch(e){}
  apply(cur);
  document.getElementById("themeBtn").onclick=()=>{cur=cur==="light"?"dark":"light";try{localStorage.setItem("sholla-tema",cur)}catch(e){}apply(cur);try{render()}catch(e){}};
+})();
+
+/* ---------- instalar o app ---------- */
+(function(){let ev=null;const ua=navigator.userAgent,$=id=>document.getElementById(id),esc=x=>String(x).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+ const standalone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+ function upd(){const show=!standalone();document.querySelectorAll("[data-install]").forEach(b=>b.hidden=!show)}
+ window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();ev=e;upd()});
+ window.addEventListener("appinstalled",()=>{ev=null;upd();try{alert("App instalado! Procure o ícone Sholla na tela inicial.")}catch(e){}});
+ function guide(){const url=location.href.split("#")[0];let h;
+  if(/iPhone|iPad|iPod/.test(ua))h=`<ol><li>Abra este endereço no <b>Safari</b>.</li><li>Toque no botão <b>Compartilhar</b> (quadrado com seta para cima).</li><li>Toque em <b>Adicionar à Tela de Início</b> e depois em <b>Adicionar</b>.</li></ol>`;
+  else if(/Firefox/.test(ua))h=`<ol><li>Toque nos <b>⋮</b> do Firefox.</li><li>Toque em <b>Instalar</b> ou <b>Adicionar à tela inicial</b>.</li><li>Confirme em <b>Adicionar</b>.</li></ol>`;
+  else if(/EdgA|MiuiBrowser|XiaoMi|SamsungBrowser|OPR|GSA/.test(ua))h=`<p>Este navegador não instala o app. Abra o endereço abaixo no <b>Chrome</b> ou no <b>Firefox</b> e toque de novo em "Instalar".</p>`;
+  else h=`<ol><li>Toque nos <b>⋮</b> do Chrome (canto de cima, à direita).</li><li>Toque em <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.</li><li>Se não aparecer, toque em <b>Compartilhar…</b> e procure <b>Adicionar à tela inicial</b>.</li></ol><p>Se ainda assim não aparecer, instale o <b>Firefox</b> pela Play Store e abra o endereço abaixo nele.</p>`;
+  $("instBody").innerHTML=h+`<p>Endereço: <b style="color:var(--fg);word-break:break-all">${esc(url)}</b></p><button class="btn ghost" id="instCopy" type="button">Copiar endereço</button>`;
+  $("instOv").hidden=false;
+  $("instCopy").onclick=async()=>{try{await navigator.clipboard.writeText(url);$("instCopy").textContent="Copiado ✓"}catch(e){$("instCopy").textContent=url}}}
+ document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("[data-install]");if(!b)return;
+  if(ev){const p=ev;ev=null;p.prompt();try{await p.userChoice}catch(_){}upd();return}
+  guide()});
+ $("instClose").onclick=()=>{$("instOv").hidden=true};
+ $("instOv").addEventListener("click",e=>{if(e.target.id==="instOv")$("instOv").hidden=true});
+ upd();
 })();
 </script>
 
