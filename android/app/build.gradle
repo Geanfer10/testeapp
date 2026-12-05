@@ -1,0 +1,28 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'app.sholla.caixa'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'app.sholla.caixa'
+        minSdk 24
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+    signingConfigs {
+        rel {
+            storeFile file('../rel.jks')
+            storePassword 'sholla123'
+            keyAlias 'sholla'
+            keyPassword 'sholla123'
+        }
+    }
+    buildTypes {
+        release { minifyEnabled false; signingConfig signingConfigs.rel }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    lint { checkReleaseBuilds false; abortOnError false }
+}

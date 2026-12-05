@@ -1494,7 +1494,7 @@ MOON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2
 /* ---------- instalar o app ---------- */
 (function(){let ev=null;const ua=navigator.userAgent,$=id=>document.getElementById(id),esc=x=>String(x).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
  const standalone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
- function upd(){const show=!standalone();document.querySelectorAll("[data-install]").forEach(b=>b.hidden=!show)}
+ function upd(){const show=!standalone()&&!/ShollaApp/.test(ua);document.querySelectorAll("[data-install]").forEach(b=>b.hidden=!show)}
  window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();ev=e;upd()});
  window.addEventListener("appinstalled",()=>{ev=null;upd();try{alert("App instalado! Procure o ícone Sholla na tela inicial.")}catch(e){}});
  function guide(){const url=location.href.split("#")[0];let h;
@@ -1502,6 +1502,7 @@ MOON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2
   else if(/Firefox/.test(ua))h=`<ol><li>Toque nos <b>⋮</b> do Firefox.</li><li>Toque em <b>Instalar</b> ou <b>Adicionar à tela inicial</b>.</li><li>Confirme em <b>Adicionar</b>.</li></ol>`;
   else if(/EdgA|MiuiBrowser|XiaoMi|SamsungBrowser|OPR|GSA/.test(ua))h=`<p>Este navegador não instala o app. Abra o endereço abaixo no <b>Chrome</b> ou no <b>Firefox</b> e toque de novo em "Instalar".</p>`;
   else h=`<ol><li>Toque nos <b>⋮</b> do Chrome (canto de cima, à direita).</li><li>Toque em <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.</li><li>Se não aparecer, toque em <b>Compartilhar…</b> e procure <b>Adicionar à tela inicial</b>.</li></ol><p>Se ainda assim não aparecer, instale o <b>Firefox</b> pela Play Store e abra o endereço abaixo nele.</p>`;
+  if(/Android/.test(ua))h=`<a class="btn primary" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="https://github.com/Geanfer10/testeapp/releases/latest/download/sholla.apk">⬇ Baixar o instalador (.apk)</a><p>Depois de baixar, toque no arquivo e em <b>Instalar</b>. Se o celular pedir, permita instalar apps desta fonte.</p><p style="margin-top:4px"><b>Ou pelo navegador:</b></p>`+h;
   $("instBody").innerHTML=h+`<p>Endereço: <b style="color:var(--fg);word-break:break-all">${esc(url)}</b></p><button class="btn ghost" id="instCopy" type="button">Copiar endereço</button>`;
   $("instOv").hidden=false;
   $("instCopy").onclick=async()=>{try{await navigator.clipboard.writeText(url);$("instCopy").textContent="Copiado ✓"}catch(e){$("instCopy").textContent=url}}}
