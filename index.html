@@ -589,11 +589,17 @@ nav.tabs button[aria-current=page]{color:var(--accent);font-weight:800}
   <section class="view" id="v-lock" hidden>
     <div class="card lockbox">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-      <h2>Resumo do mês protegido</h2>
-      <p style="margin:0;color:var(--muted);font-size:13px;max-width:300px">Lucro, faturamento, projeção e comissões ficam protegidos. Digite a senha para abrir.</p>
+      <h2 id="lockTitle">Resumo do mês protegido</h2>
+      <p id="lockText" style="margin:0;color:var(--muted);font-size:13px;max-width:300px">Lucro, faturamento, projeção e comissões ficam protegidos. Digite a senha para abrir.</p>
       <input type="password" id="lockPin" inputmode="numeric" autocomplete="off" maxlength="8" aria-label="Senha do mês">
-      <button class="btn primary" id="lockGo" style="min-width:160px">Abrir resumo do mês</button>
+      <button class="btn primary" id="lockGo" style="min-width:160px">Abrir</button>
       <p id="lockMsg" style="margin:0;font-size:13px;color:var(--out);min-height:18px"></p>
+      <button class="linkbtn" id="lockForgot" type="button" style="font-size:13px">Esqueci a senha</button>
+      <div id="lockReset" hidden style="display:flex;flex-direction:column;gap:8px;align-items:center;max-width:300px">
+        <p style="margin:0;color:var(--muted);font-size:13px">Digite a senha da sua conta (a do e-mail, usada para entrar no app). Se estiver certa, a senha das abas é removida e você cria outra em Ajustes.</p>
+        <input type="password" id="lockAcc" autocomplete="current-password" aria-label="Senha da conta" style="letter-spacing:normal;font-size:16px">
+        <button class="btn ghost" id="lockAccGo" type="button">Remover a senha das abas</button>
+      </div>
     </div>
   </section>
 
@@ -681,7 +687,7 @@ nav.tabs button[aria-current=page]{color:var(--accent);font-weight:800}
     <button class="btn primary" id="cfgSave">Salvar ajustes</button>
     <p id="cfgMsg" style="margin:0;color:var(--muted);font-size:13px"></p>
     <div class="card">
-      <h2 style="margin-bottom:4px">Senha da aba Mês</h2>
+      <h2 style="margin-bottom:4px">Senha das abas Mês, Histórico e Ajustes</h2>
       <p id="pinStatus" style="margin:0 0 10px;color:var(--muted);font-size:13px"></p>
       <div class="form">
         <label id="pinCurWrap" class="full">Senha atual<input type="password" id="pinCur" inputmode="numeric" autocomplete="off" maxlength="8"></label>
@@ -738,6 +744,7 @@ nav.tabs button[aria-current=page]{color:var(--accent);font-weight:800}
 (function(){
 const PAYS=["Pix","Dinheiro","Débito","Crédito"];
 const IN_CATS=["Serviço","Produto vendido","Gorjeta","Outros"];
+const PROT=["mes","hist","ajustes"];
 const OUT_CATS=["Aluguel","Energia","Água","Internet/telefone","Consumíveis (lâminas, gel, toalhas)","Produtos para revenda","Manutenção/equipamentos","Pró-labore/retirada","Impostos/MEI","Outros"];
 const DEFAULT_CFG={
   services:[{n:"Corte",v:35},{n:"Barba",v:25},{n:"Corte + barba",v:55},{n:"Pezinho",v:10},{n:"Sobrancelha",v:10},{n:"Pigmentação",v:40}],
@@ -934,10 +941,10 @@ async function hashPin(p){const txt="sholla-mes:"+p;
 function pinKey(){return "sholla-pinmes-"+ME.uid}
 async function loadPin(){try{ME.pinMes=localStorage.getItem(pinKey())||""}catch(e){}
   try{const d=await fs.doc("users/"+ME.uid).get();ME.pinMes=(d.exists&&d.data().pinMes)||"";try{localStorage.setItem(pinKey(),ME.pinMes)}catch(e){}}catch(e){}
-  renderPin();if(state.view==="mes"&&ME.pinMes&&!state.mesOpen){state.view="lock";render()}}
+  renderPin();if(PROT.includes(state.view)&&ME.pinMes&&!state.mesOpen){state.lockFor=state.view;state.view="lock";setLockText();render()}}
 async function savePin(h){await fs.doc("users/"+ME.uid).set({role:"owner",pinMes:h},{merge:true});ME.pinMes=h;try{localStorage.setItem(pinKey(),h)}catch(e){}}
 function renderPin(){if(ME.role!=="owner")return;const on=!!ME.pinMes;
-  $("pinStatus").textContent=on?"A aba Mês está protegida: pede a senha toda vez que alguém abre. Para trocar ou remover, digite a senha atual.":"Sem senha: quem estiver com o app aberto vê o lucro, o faturamento e as comissões. Crie uma senha para proteger a aba Mês.";
+  $("pinStatus").textContent=on?"Mês, Histórico e Ajustes estão protegidos: a senha é pedida ao entrar e vale para as três até você sair delas. Para trocar ou remover, digite a senha atual.":"Sem senha: quem estiver com o app aberto vê o lucro, o histórico e os ajustes. Crie uma senha para proteger as abas Mês, Histórico e Ajustes.";
   $("pinCurWrap").hidden=!on;$("pinDel").hidden=!on;$("pinSet").textContent=on?"Trocar senha":"Criar senha"}
 async function onAuth(u){stopData();admT=0;ME.pinMes="";
   state.view="lancar";state.barb=0;state.type="in";state.date=todayISO();state.month=state.date.slice(0,7);state.sheetDay=state.sheetCli=null;
@@ -1061,7 +1068,7 @@ function render(){
   const mLabel=new Date(state.month+"-15T12:00").toLocaleDateString("pt-BR",{month:"short"}).replace(".","")+" "+state.month.slice(0,4);
   $("mLabel").textContent=mLabel;
   document.querySelectorAll("section.view").forEach(s=>s.hidden=s.id!=="v-"+state.view);
-  const navV=state.view==="lock"?"mes":state.view;
+  const navV=state.view==="lock"?(state.lockFor||"mes"):state.view;
   document.querySelectorAll("nav.tabs button").forEach(b=>{if(b.dataset.v===navV)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
   if(!ME.role)return;
   renderLancar();if(ME.role==="owner"){renderMes();renderHist();renderAjustesOnce();drawBackupInfo();renderPin()}else renderMeus();renderClientes();renderReminders();
@@ -1514,8 +1521,8 @@ document.addEventListener("click",async ev=>{
   if(t&&t.id==="freeTicker"){openKpiList("gratis");return}
   if(t&&t.dataset.kopen){openClient(t.dataset.kopen);return}
   if(!t)return;
-  if(t.dataset.v){let v=t.dataset.v;if(v==="mes"&&ME.role==="owner"&&ME.pinMes&&!state.mesOpen){v="lock";$("lockPin").value="";$("lockMsg").textContent=""}
-    if(v!=="mes"&&v!=="lock")state.mesOpen=false;state.view=v;render();window.scrollTo(0,0);if(v==="lock")setTimeout(()=>$("lockPin").focus(),50);return}
+  if(t.dataset.v){let v=t.dataset.v;if(PROT.includes(v)&&ME.role==="owner"&&ME.pinMes&&!state.mesOpen){state.lockFor=v;v="lock";$("lockPin").value="";$("lockMsg").textContent="";$("lockReset").hidden=true;setLockText()}
+    if(!PROT.includes(v)&&v!=="lock")state.mesOpen=false;state.view=v;render();window.scrollTo(0,0);if(v==="lock")setTimeout(()=>$("lockPin").focus(),50);return}
   if(t.dataset.lbarb){pinTarget=loginList.find(b=>b.id===t.dataset.lbarb);if(!pinTarget)return;$("aPinName").textContent="Olá, "+pinTarget.n.split(" ")[0]+"!";$("aPinIn").value="";$("aPinErr").textContent="";aShow("aPin");setTimeout(()=>$("aPinIn").focus(),50);return}
   if(t.dataset.admdel){if(t.dataset.admdel===ME.uid){toast("Você não pode remover o seu próprio acesso.");return}try{await fs.doc("admins/"+t.dataset.admdel).delete();toast("Acesso removido.")}catch(e){toast("Não deu: "+errMsg(e))}renderAdmins(true);return}
   if(t.dataset.cvdel){try{await fs.doc("convites/"+t.dataset.cvdel).delete()}catch(e){toast("Não deu: "+errMsg(e))}renderAdmins(true);return}
@@ -1612,8 +1619,18 @@ $("impGo").onclick=async()=>{const b=$("impGo");b.disabled=true;try{const res=aw
   $("impInfo").innerHTML=`<b style="color:var(--in)">Pronto!</b> ${res.n} lançamentos e ${res.c} clientes estão na nuvem. Os dados antigos continuam guardados neste aparelho como cópia de segurança.`;stopData();startData()}
   catch(e){$("impInfo").textContent="Não deu: "+errMsg(e)+". Tente de novo."}b.disabled=false};
 $("accSair").onclick=sair;$("meusSair").onclick=sair;
+function setLockText(){const k=state.lockFor||"mes",T={mes:["Resumo do mês protegido","Lucro, faturamento, projeção e comissões ficam protegidos. Digite a senha para abrir."],hist:["Histórico protegido","Todos os lançamentos do mês ficam protegidos. Digite a senha para abrir."],ajustes:["Ajustes protegidos","Preços, barbeiros, comissões e senhas ficam protegidos. Digite a senha para abrir."]}[k]||["Área protegida",""];
+  $("lockTitle").textContent=T[0];$("lockText").textContent=T[1]}
+$("lockForgot").onclick=()=>{$("lockReset").hidden=!$("lockReset").hidden;if(!$("lockReset").hidden)$("lockAcc").focus()};
+$("lockAccGo").onclick=async()=>{const pw=$("lockAcc").value;if(!pw||!ME.email){$("lockMsg").textContent="Digite a senha da conta.";return}
+  const b=$("lockAccGo");b.disabled=true;$("lockMsg").textContent="Conferindo…";
+  try{const sec=(firebase.apps.find(a=>a.name==="sec"))||firebase.initializeApp(FB_CFG,"sec");const cr=await sec.auth().signInWithEmailAndPassword(ME.email,pw);
+    if(!cr.user||cr.user.uid!==ME.uid)throw{message:"conta diferente"};try{await sec.auth().signOut()}catch(e){}
+    await savePin("");$("lockAcc").value="";$("lockReset").hidden=true;renderPin();state.mesOpen=true;state.view=state.lockFor||"mes";$("lockMsg").textContent="";render();toast("Senha das abas removida. Crie uma nova em Ajustes.")}
+  catch(e){$("lockMsg").textContent="Senha da conta incorreta."}
+  b.disabled=false};
 async function tryUnlock(){const p=$("lockPin").value.trim();if(!p)return;
-  if(await hashPin(p)===ME.pinMes){state.mesOpen=true;state.view="mes";$("lockPin").value="";render();window.scrollTo(0,0)}
+  if(await hashPin(p)===ME.pinMes){state.mesOpen=true;state.view=state.lockFor||"mes";$("lockPin").value="";render();window.scrollTo(0,0)}
   else{$("lockMsg").textContent="Senha incorreta.";$("lockPin").value="";$("lockPin").focus()}}
 $("lockGo").onclick=tryUnlock;$("lockPin").onkeydown=e=>{if(e.key==="Enter")tryUnlock()};
 $("pinSet").onclick=async()=>{const n=$("pinNew").value.trim(),n2=$("pinNew2").value.trim();
