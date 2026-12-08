@@ -345,6 +345,20 @@ nav.tabs button[aria-current=page]{color:var(--accent);font-weight:800}
 .kl-row:first-child{border-top:0}
 .kl-name{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;background:none;border:0;padding:0;text-align:left;color:var(--fg);font:inherit;cursor:pointer}
 .kl-name small{color:var(--muted);font-size:12px}
+.ticker{display:flex;align-items:stretch;width:100%;min-height:46px;padding:0;border-radius:14px;overflow:hidden;border:1px solid var(--accent);background:var(--surface);color:var(--fg);font:inherit;cursor:pointer;text-align:left;animation:tkGlow 1.6s ease-in-out infinite}
+.ticker[hidden]{display:none}
+.tk-tag{flex:none;display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--accent);color:var(--accent-fg);font-family:var(--f-display);font-weight:800;font-size:14px;letter-spacing:.06em;white-space:nowrap}
+.tk-dot{width:9px;height:9px;border-radius:50%;background:var(--in);box-shadow:0 0 0 0 var(--in);animation:tkBlink 1s steps(2,start) infinite}
+.tk-win{flex:1;min-width:0;overflow:hidden;display:flex;align-items:center;position:relative;-webkit-mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 18px),transparent)}
+.tk-run{display:flex;white-space:nowrap;animation:tkMove 20s linear infinite;will-change:transform}
+.tk-seq{display:flex;align-items:center;flex:none}
+.tk-it{padding:0 6px;font-size:14px}.tk-it b{color:var(--accent)}
+.tk-sep{color:var(--in);font-size:10px;padding:0 8px}
+.ticker:hover .tk-run{animation-play-state:paused}
+@keyframes tkMove{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@keyframes tkBlink{0%{opacity:1}100%{opacity:.15}}
+@keyframes tkGlow{0%,100%{box-shadow:0 0 0 0 rgba(212,166,74,0)}50%{box-shadow:0 0 0 3px rgba(212,166,74,.35)}}
+@media (min-width:1100px){#v-lancar>#freeTicker{grid-column:1/-1;grid-row:1}#v-lancar>.card:last-child{grid-row:2/span 12}}
 </style>
 </head><body>
 <div class="inst-ov" id="instOv" hidden><div class="inst-card" role="dialog" aria-modal="true" aria-labelledby="instT"><h3 id="instT">Instalar o app</h3><div id="instBody"></div><button class="btn primary" id="instClose" type="button">Entendi</button></div></div>
@@ -396,6 +410,7 @@ nav.tabs button[aria-current=page]{color:var(--accent);font-weight:800}
   <!-- LANÇAR -->
   <button class="inst-btn inst-top" data-install="1" type="button" hidden>📲 Instalar o app na tela inicial</button>
 <section class="view" id="v-lancar">
+    <button class="ticker" id="freeTicker" type="button" hidden aria-label="Clientes com corte grátis liberado"><span class="tk-tag"><i class="tk-dot"></i>CORTE GRÁTIS</span><span class="tk-win"><span class="tk-run" id="freeRun"></span></span></button>
     <div class="daybar">
       <label style="flex:1;min-width:150px">Data do lançamento<input type="date" id="fDate"></label>
     </div>
@@ -1016,7 +1031,7 @@ function renderLancar(){
   $("payChips").innerHTML=PAYS.map(p=>`<button class="chip" data-pay="${p}" aria-pressed="${p===state.pay}">${p}</button>`).join("");
   $("multiBtn").setAttribute("aria-pressed",!!state.multi);$("svcHint").textContent=state.multi?"Toque nos itens e em Lançar":"Toque no serviço para lançar";
   $("svcGrid").innerHTML=state.cfg.services.map((s,i)=>{const q=state.multi?(state.cart[i]||0):0;return`<button class="svc" data-svc="${i}" ${state.multi?`aria-pressed="${q>0}"`:""} ${state.canWrite?"":"disabled"}>${q?`<i class="qty">×${q}</i>`:""}${s.prod?`<small class="tag">produto</small>`:""}<span>${esc(s.n)}</span><b class="num">${brl(s.v)}</b></button>`}).join("");
-  renderCart();fillOutCat();
+  renderCart();fillOutCat();renderTicker();
   if(!$("inCat").options.length){$("inCat").innerHTML=IN_CATS.filter(c=>c!=="Serviço").concat("Serviço").map(c=>`<option>${c}</option>`).join("");
     $("outPay").innerHTML=PAYS.map(c=>`<option>${c}</option>`).join("")}
   ["inAdd","outAdd"].forEach(id=>$(id).disabled=!state.canWrite);
@@ -1339,6 +1354,17 @@ function openDay(day){
    <button class="btn primary" data-goday="${iso}" style="width:100%;margin-top:12px">Lançar neste dia</button>`;
   $("sheetBg").hidden=false;state.sheetDay=day;state.sheetCli=null;
 }
+function renderTicker(){const el=$("freeTicker");if(!el)return;
+  const ready=clients().filter(c=>stampInfo(c.id).ready).sort((a,b)=>a.n.localeCompare(b.n));
+  if(!ready.length){el.hidden=true;el.dataset.sig="";return}
+  const sig=ready.map(c=>c.id).join(",");el.hidden=false;if(el.dataset.sig===sig)return;el.dataset.sig=sig;
+  const item=c=>`<span class="tk-it">🎁 <b>${esc(c.n)}</b> tem corte grátis</span>`;
+  const one=ready.map(item).join('<span class="tk-sep">▲</span>')+'<span class="tk-sep">▲</span>';
+  const reps=Math.max(2,Math.ceil(6/ready.length));
+  $("freeRun").innerHTML=`<span class="tk-seq">${one.repeat(reps)}</span><span class="tk-seq" aria-hidden="true">${one.repeat(reps)}</span>`;
+  $("freeRun").style.animationDuration=Math.max(14,ready.length*7*reps/2)+"s";
+  el.setAttribute("aria-label",ready.length+" cliente"+(ready.length>1?"s":"")+" com corte grátis: "+ready.map(c=>c.n).join(", "));
+}
 function openKpiList(kind){
   const t=todayISO(),f=fid();let list=clients(),title,empty,note="";
   if(kind==="gratis"){list=list.filter(c=>stampInfo(c.id).ready);title="Com corte grátis";empty="Nenhum cliente com corte grátis disponível agora.";note="Já completaram "+f.meta+" atendimentos. O grátis é usado marcando a opção de corte grátis na hora de lançar o serviço do cliente."}
@@ -1422,6 +1448,7 @@ document.addEventListener("click",ev=>{const r=ev.target.closest&&ev.target.clos
 document.addEventListener("click",async ev=>{
   const t=ev.target.closest("button");
   if(t&&t.dataset.ckpi){openKpiList(t.dataset.ckpi);return}
+  if(t&&t.id==="freeTicker"){openKpiList("gratis");return}
   if(t&&t.dataset.kopen){openClient(t.dataset.kopen);return}
   if(!t)return;
   if(t.dataset.v){let v=t.dataset.v;if(v==="mes"&&ME.role==="owner"&&ME.pinMes&&!state.mesOpen){v="lock";$("lockPin").value="";$("lockMsg").textContent=""}
