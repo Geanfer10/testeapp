@@ -360,6 +360,15 @@ nav.tabs button[aria-current=page]{color:var(--accent);font-weight:800}
 @keyframes tkGlow{0%,100%{box-shadow:0 0 0 0 rgba(212,166,74,0)}50%{box-shadow:0 0 0 3px rgba(212,166,74,.35)}}
 @media (min-width:1100px){#v-lancar>#freeTicker{grid-column:1/-1;grid-row:1}#v-lancar>.card:last-child{grid-row:2/span 12}}
 .tk-n{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 6px;border-radius:999px;background:var(--accent-fg);color:var(--accent);font-family:var(--f-num);font-size:14px}
+.disc{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px}
+.disc-in{display:flex;align-items:center;gap:6px;flex:1;min-width:200px}
+.disc-in[hidden]{display:none}
+.disc-in input{flex:1;min-width:70px;max-width:140px}
+.disc-t{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.disc-t button{min-width:44px;min-height:40px;border:0;background:var(--surface);color:var(--muted);font-weight:800;cursor:pointer}
+.disc-t button[aria-pressed=true]{background:var(--accent);color:var(--accent-fg)}
+#discBtn[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.svc s.was{display:block;font-size:11px;opacity:.6;font-weight:500}
 </style>
 </head><body>
 <div class="inst-ov" id="instOv" hidden><div class="inst-card" role="dialog" aria-modal="true" aria-labelledby="instT"><h3 id="instT">Instalar o app</h3><div id="instBody"></div><button class="btn primary" id="instClose" type="button">Entendi</button></div></div>
@@ -435,6 +444,14 @@ nav.tabs button[aria-current=page]{color:var(--accent);font-weight:800}
       </div>
       <div>
         <div class="svc-head"><h3 id="svcHint">Toque no serviço para lançar</h3><button class="chip" id="multiBtn" type="button" aria-pressed="false">Vários itens</button></div>
+        <div class="disc" id="discBar">
+          <button class="chip" id="discBtn" type="button" aria-pressed="false">🏷 Desconto</button>
+          <div class="disc-in" id="discIn" hidden>
+            <input type="number" id="discVal" min="0" step="0.5" inputmode="decimal" placeholder="0" aria-label="Valor do desconto">
+            <div class="disc-t" role="group" aria-label="Tipo de desconto"><button type="button" data-dt="R$" aria-pressed="true">R$</button><button type="button" data-dt="%" aria-pressed="false">%</button></div>
+            <button class="x" id="discClr" type="button" aria-label="Tirar desconto">×</button>
+          </div>
+        </div>
         <div class="svc-grid" id="svcGrid"></div>
         <div class="cart" id="cartBar" hidden></div>
       </div>
@@ -721,7 +738,7 @@ const todayISO=()=>{const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
-let state={cart:{},multi:(()=>{try{return localStorage.getItem("sholla-multi")==="1"}catch(e){return false}})(),entries:[],cfg:JSON.parse(JSON.stringify(DEFAULT_CFG)),month:todayISO().slice(0,7),date:todayISO(),type:"in",pay:"Pix",barb:0,kp:{per:"mes",de:"",ate:"",h1:"",h2:"",barb:"",open:null},mper:"mes",view:"lancar",hist:"all",canWrite:true};
+let state={disc:null,discT:"R$",cart:{},multi:(()=>{try{return localStorage.getItem("sholla-multi")==="1"}catch(e){return false}})(),entries:[],cfg:JSON.parse(JSON.stringify(DEFAULT_CFG)),month:todayISO().slice(0,7),date:todayISO(),type:"in",pay:"Pix",barb:0,kp:{per:"mes",de:"",ate:"",h1:"",h2:"",barb:"",open:null},mper:"mes",view:"lancar",hist:"all",canWrite:true};
 
 /* ---------- nuvem (Firebase) ---------- */
 const FB_CFG={apiKey:"AIzaSyDuB-1aLE6Fy1tIK56ZGn3RGhRewfN15y8",authDomain:"sholla-barbearia.firebaseapp.com",projectId:"sholla-barbearia",storageBucket:"sholla-barbearia.firebasestorage.app",messagingSenderId:"567372907652",appId:"1:567372907652:web:47b76db11e95b2ca286ed1"};
@@ -770,25 +787,41 @@ function startData(){
 function stopData(){subs.concat(monthSubs).forEach(u=>{try{u()}catch(e){}});subs=[];monthSubs=[];MEM.entries.clear();MEM.months={};MEM.clients=[];MEM.hist={};state.entries=[]}
 function cliById(id){return MEM.clients.find(c=>c.id===id)||null}
 function clients(){return MEM.clients}
-function lancaItem(s,c,useFree){
-  if(s.prod){const e={tipo:"in",categoria:"Produto vendido",descricao:s.n,valor:+s.v,pagamento:state.pay};const b=barbers()[state.barb]||barbers()[0];e.barbeiro=b.n;if(c){e.cliente=c.id;e.clienteNome=c.n}addEntry(e);return}
+function discOn(){const v=+($("discVal")&&$("discVal").value)||0;return !$("discIn").hidden&&v>0?{t:state.discT,v}:null}
+function discFor(v){const d=discOn();if(!d||!(v>0))return 0;const a=d.t==="%"?v*Math.min(d.v,100)/100:Math.min(d.v,v);return Math.round(a*100)/100}
+function discReset(){$("discVal").value="";$("discIn").hidden=true;$("discBtn").setAttribute("aria-pressed","false");renderDisc()}
+function renderDisc(){const d=discOn();document.querySelectorAll("#discIn [data-dt]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.dt===state.discT));
+  $("discBtn").setAttribute("aria-pressed",!$("discIn").hidden);$("discBtn").textContent=d?`🏷 Desconto: ${d.t==="%"?d.v+"%":brl(d.v)}`:"🏷 Desconto";
+  document.querySelectorAll("#svcGrid .svc").forEach(b=>{const s=state.cfg.services[+b.dataset.svc];if(!s)return;const el=b.querySelector("b.num");const a=state.multi?0:discFor(+s.v);
+    el.innerHTML=a>0?`<s class="was">${brl(s.v)}</s>${brl(s.v-a)}`:brl(s.v)});
+  if(state.multi)renderCart()}
+function lancaItem(s,c,useFree,dAmt){
+  dAmt=Math.max(0,Math.min(+dAmt||0,+s.v||0));
+  const dx=e=>{if(dAmt>0){e.valorCheio=+s.v;e.desconto=dAmt;e.valor=Math.round((+s.v-dAmt)*100)/100}return e};
+  if(s.prod){const e=dx({tipo:"in",categoria:"Produto vendido",descricao:s.n,valor:+s.v,pagamento:state.pay});const b=barbers()[state.barb]||barbers()[0];e.barbeiro=b.n;if(c){e.cliente=c.id;e.clienteNome=c.n}addEntry(e);return}
   if(useFree&&c){const f=fid(),fs=state.cfg.services.find(x=>x.n===f.gratis)||s,e=comEntry({tipo:"in",categoria:"Serviço",descricao:fs.n,valor:+fs.v});
     addEntry({tipo:"brinde",categoria:"Cortesia fidelidade",descricao:fs.n+" grátis (fidelidade)",valor:0,valorRef:+fs.v,barbeiro:e.barbeiro,comissao:f.com?(e.comissao||0):0,cliente:c.id,clienteNome:c.n,pagamento:""});
     const diff=Math.round((+s.v-(+fs.v))*100)/100;
     if(s.n!==fs.n&&diff>0){const pe=comEntry({tipo:"in",categoria:"Serviço",descricao:s.n+" (com "+fs.n.toLowerCase()+" grátis)",valor:diff,pagamento:state.pay});pe.cliente=c.id;pe.clienteNome=c.n;pe.semSelo=true;setTimeout(()=>addEntry(pe),50)}
     return}
-  const e=comEntry({tipo:"in",categoria:"Serviço",descricao:s.n,valor:+s.v,pagamento:state.pay});if(c){e.cliente=c.id;e.clienteNome=c.n}addEntry(e);
+  const e=comEntry(dx({tipo:"in",categoria:"Serviço",descricao:s.n,valor:+s.v,pagamento:state.pay}));if(c){e.cliente=c.id;e.clienteNome=c.n}addEntry(e);
 }
 function cartItems(){const sv=state.cfg.services,out=[];Object.keys(state.cart).forEach(k=>{const s=sv[+k];if(s)for(let n=0;n<state.cart[k];n++)out.push(s)});return out.sort((a,b)=>(a.prod?1:0)-(b.prod?1:0))}
 function renderCart(){const box=$("cartBar");if(!box)return;const it=cartItems();
   if(!state.multi||!it.length){box.hidden=true;box.innerHTML="";return}
-  const tot=it.reduce((x,s)=>x+(+s.v||0),0),sv=state.cfg.services;
+  const d=discOn(),sub=it.reduce((x,s)=>x+(+s.v||0),0),dd=d?(d.t==="%"?Math.round(sub*Math.min(d.v,100))/100:Math.min(d.v,sub)):0,tot=sub-dd,sv=state.cfg.services;
   box.hidden=false;box.innerHTML=`<div class="items">${Object.keys(state.cart).filter(k=>sv[+k]).map(k=>`<button class="chip" data-cartrm="${k}" aria-label="Tirar um ${esc(sv[+k].n)}">${esc(sv[+k].n)}${state.cart[k]>1?" ×"+state.cart[k]:""} ✕</button>`).join("")}</div>
-   <div class="go"><button class="btn ghost" id="cartClr" style="flex:0 0 auto">Limpar</button><button class="btn primary" id="cartGo">Lançar ${it.length} ${it.length>1?"itens":"item"} · ${brl(tot)}</button></div>`}
+   <div class="go"><button class="btn ghost" id="cartClr" style="flex:0 0 auto">Limpar</button><button class="btn primary" id="cartGo">Lançar ${it.length} ${it.length>1?"itens":"item"} · ${dd?`<s style="opacity:.6">${brl(sub)}</s> `:""}${brl(tot)}</button></div>`}
 async function lancarCarrinho(){const it=cartItems();if(!it.length)return;
   const c=selectedClient();let useFree=!!($("useFree")&&$("useFree").checked);
-  const tot=it.reduce((x,s)=>x+(+s.v||0),0);
-  for(const s of it){const free=useFree&&!s.prod;lancaItem(s,c,free);if(free)useFree=false;await new Promise(r=>setTimeout(r,80))}
+  let free1=useFree?it.findIndex(s=>!s.prod):-1;
+  const d=discOn(),base=it.reduce((x,s,i)=>x+(i===free1?0:(+s.v||0)),0);let left=d&&d.t==="R$"?Math.min(d.v,base):0;
+  const amts=it.map((s,i)=>{if(i===free1||!d)return 0;if(d.t==="%")return discFor(+s.v);return 0});
+  if(d&&d.t==="R$"&&base>0){const idx=it.map((s,i)=>i).filter(i=>i!==free1&&(+it[i].v||0)>0);idx.forEach((i,k)=>{const a=k===idx.length-1?Math.round(left*100)/100:Math.round(Math.min(d.v,base)*(+it[i].v)/base*100)/100;amts[i]=Math.min(a,+it[i].v);left-=amts[i]})}
+  const dTot=amts.reduce((a,b)=>a+b,0);
+  const tot=it.reduce((x,s,i)=>x+(i===free1?0:(+s.v||0)),0)-dTot;
+  for(let i=0;i<it.length;i++){lancaItem(it[i],c,i===free1,amts[i]);await new Promise(r=>setTimeout(r,80))}
+  discReset();
   state.cart={};renderLancar();setTimeout(()=>toast(`Lançado: ${it.length} ${it.length>1?"itens":"item"} · ${brl(tot)}${c?" · "+c.n:""}`),150)}
 function isSeloEntry(e){const f=fid();return e.tipo==="in"&&e.categoria==="Serviço"&&!e.semSelo&&(contaEff().includes(e.descricao)||f.conta.includes(e.descricao))}
 function clientDelta(e,sign){const at=isAtend(e)?1:0,se=e.selo?1:0,us=e.tipo==="brinde"?1:0,up={};
@@ -1032,7 +1065,7 @@ function renderLancar(){
   $("payChips").innerHTML=PAYS.map(p=>`<button class="chip" data-pay="${p}" aria-pressed="${p===state.pay}">${p}</button>`).join("");
   $("multiBtn").setAttribute("aria-pressed",!!state.multi);$("svcHint").textContent=state.multi?"Toque nos itens e em Lançar":"Toque no serviço para lançar";
   $("svcGrid").innerHTML=state.cfg.services.map((s,i)=>{const q=state.multi?(state.cart[i]||0):0;return`<button class="svc" data-svc="${i}" ${state.multi?`aria-pressed="${q>0}"`:""} ${state.canWrite?"":"disabled"}>${q?`<i class="qty">×${q}</i>`:""}${s.prod?`<small class="tag">produto</small>`:""}<span>${esc(s.n)}</span><b class="num">${brl(s.v)}</b></button>`}).join("");
-  renderCart();fillOutCat();renderTicker();
+  renderCart();fillOutCat();renderTicker();renderDisc();
   if(!$("inCat").options.length){$("inCat").innerHTML=IN_CATS.filter(c=>c!=="Serviço").concat("Serviço").map(c=>`<option>${c}</option>`).join("");
     $("outPay").innerHTML=PAYS.map(c=>`<option>${c}</option>`).join("")}
   ["inAdd","outAdd"].forEach(id=>$(id).disabled=!state.canWrite);
@@ -1047,7 +1080,7 @@ function renderLancar(){
 }
 function canDel(e){if(ME.role==="owner")return true;return ME.role==="barber"&&e.bid===ME.bid&&e.tipo!=="rep"&&(Date.now()-(e.criado||0))<20*3600e3}
 function rowHTML(e){
-  const sub=[e.tipo==="rep"?null:e.categoria,e.barbeiro&&barbers().length>1||comOf(e)?e.barbeiro:null,e.pagamento,isGorj(e)?"gorjeta de "+esc(e.barbeiro)+" (fora do faturamento)":e.comissao?esc(e.barbeiro)+" "+brl(e.comissao)+" / casa "+brl(e.valor-e.comissao):null,e.clienteNome?"👤 "+e.clienteNome:null].filter(Boolean).join(" · ");
+  const sub=[e.tipo==="rep"?null:e.categoria,e.barbeiro&&barbers().length>1||comOf(e)?e.barbeiro:null,e.pagamento,isGorj(e)?"gorjeta de "+esc(e.barbeiro)+" (fora do faturamento)":e.comissao?esc(e.barbeiro)+" "+brl(e.comissao)+" / casa "+brl(e.valor-e.comissao):null,e.desconto?"🏷 desconto "+brl(e.desconto)+" (de "+brl(e.valorCheio)+")":null,e.clienteNome?"👤 "+e.clienteNome:null].filter(Boolean).join(" · ");
   return `<div class="row"><i class="dot ${e.tipo}"></i><div class="desc"><b>${esc(e.descricao||e.categoria)}</b><small>${esc(sub)}</small></div>
   <span class="num val ${e.tipo}">${e.tipo==="brinde"?"grátis":(e.tipo==="in"?"+":"−")+brl(e.valor).replace("R$ ","")}</span>
   ${canDel(e)?`<button class="x" data-del="${e.id}" aria-label="Apagar lançamento">×</button>`:"<span></span>"}</div>`;
@@ -1182,14 +1215,14 @@ function renderKP(){
   let html=`<div class="kpt"><div><small>Atendimentos</small><span class="num">${list.length}</span></div>
    <div><small>Faturamento</small><span class="num">${brl(fat)}</span></div>
    <div><small>Ticket médio</small><span class="num">${brl(pagos?fat/pagos:0)}</span></div>
-   <div><small>Comissões</small><span class="num">${brl(com)}</span></div></div>${gjT?`<div class="kv"><span>Gorjetas no período (dos barbeiros, fora do faturamento)</span><span class="num">${brl(gjT)}</span></div>`:""}`;
+   <div><small>Comissões</small><span class="num">${brl(com)}</span></div></div>${(()=>{const dT=R_.list.filter(e=>e.desconto&&okF(e)).reduce((a,e)=>a+e.desconto,0);return dT?`<div class="kv"><span>Descontos dados no período</span><span class="num neg">${brl(dT)}</span></div>`:""})()}${gjT?`<div class="kv"><span>Gorjetas no período (dos barbeiros, fora do faturamento)</span><span class="num">${brl(gjT)}</span></div>`:""}`;
   if(!list.length){$("kpBox").innerHTML=html+`<div class="empty" style="padding:8px">Nenhum atendimento ${lbl}${useH?" nesse horário":""}.</div>`;return}
   const g={};list.forEach(e=>{const n=e.barbeiro||"Sem barbeiro";(g[n]=g[n]||{n,q:0,fat:0,com:0,items:[]});g[n].q++;if(e.tipo==="in")g[n].fat+=e.valor;g[n].com+=comOf(e);g[n].items.push(e)});
   tips.forEach(e=>{const n=e.barbeiro;(g[n]=g[n]||{n,q:0,fat:0,com:0,items:[]});g[n].gj=(g[n].gj||0)+e.valor;g[n].items.push(e)});
   const arr=Object.values(g).sort((x,y)=>y.q-x.q),max=Math.max(...arr.map(x=>x.q));
   html+=`<h3 style="margin-top:4px">Por barbeiro <span style="text-transform:none;letter-spacing:0;font-weight:500">· toque para ver os atendimentos</span></h3>`+arr.map(x=>{const op=k.open===x.n;
     return`<div class="bb"><button class="kpbarb" data-kbarb="${esc(x.n)}" aria-expanded="${op}"><b style="font-weight:700">${op?"▾":"▸"} ${esc(x.n)}</b><br>
-    <small>${(x.q/list.length*100).toFixed(0)}% dos atendimentos · ${brl(x.fat)} · ticket ${brl(x.fat/Math.max(1,x.items.filter(e=>e.tipo==="in"&&!isGorj(e)).length))}${x.com?" · comissão "+brl(x.com):""}${x.gj?" · gorjetas "+brl(x.gj):""} · ${(x.q/days).toFixed(1)}/dia</small></button>
+    <small>${(x.q/list.length*100).toFixed(0)}% dos atendimentos · ${brl(x.fat)} · ticket ${brl(x.fat/Math.max(1,x.items.filter(e=>e.tipo==="in"&&!isGorj(e)).length))}${x.com?" · comissão "+brl(x.com):""}${x.gj?" · gorjetas "+brl(x.gj):""}${(()=>{const dd=x.items.reduce((a,e)=>a+(e.desconto||0),0);return dd?" · descontos "+brl(dd):""})()} · ${(x.q/days).toFixed(1)}/dia</small></button>
     <span class="big">${x.q}</span><div class="bar"><i style="width:${x.q/max*100}%"></i></div>
     ${op?`<div class="kplist">${x.items.slice().sort((p,q)=>(q.data+(q.criado||0))>(p.data+(p.criado||0))?1:-1).map(e=>{const h=hourOf(e);
       return`<div class="kv"><span style="color:var(--fg)">${e.data.split("-").reverse().slice(0,2).join("/")}${h!==null?" "+pad(h)+"h"+pad(new Date(e.criado).getMinutes()):""} · ${esc(isGorj(e)?"Gorjeta 💰":e.descricao)}${e.clienteNome?` <small style="color:var(--muted)">· ${esc(e.clienteNome)}</small>`:""}</span><span class="num">${e.tipo==="brinde"?"grátis":brl(e.valor)}</span></div>`}).join("")}</div>`:""}</div>`}).join("");
@@ -1471,7 +1504,10 @@ document.addEventListener("click",async ev=>{
   if(t.id==="cartClr"){state.cart={};renderLancar();return}
   if(t.id==="cartGo"){lancarCarrinho();return}
   if(t.dataset.svc&&state.multi){const k=t.dataset.svc;state.cart[k]=(state.cart[k]||0)+1;renderLancar();return}
-  if(t.dataset.svc){lancaItem(state.cfg.services[+t.dataset.svc],selectedClient(),$("useFree")&&$("useFree").checked);return}
+  if(t.dataset.svc){const sv=state.cfg.services[+t.dataset.svc],uf=$("useFree")&&$("useFree").checked;lancaItem(sv,selectedClient(),uf,uf?0:discFor(+sv.v));discReset();return}
+  if(t.id==="discBtn"){const open=$("discIn").hidden;$("discIn").hidden=!open;if(open){$("discVal").focus()}else{$("discVal").value=""}renderDisc();return}
+  if(t.id==="discClr"){discReset();return}
+  if(t.dataset.dt){state.discT=t.dataset.dt;renderDisc();return}
   if(t.dataset.goday){closeSheet();state.date=t.dataset.goday;state.view="lancar";render();window.scrollTo(0,0);return}
   if(t.dataset.fidc){t.setAttribute("aria-pressed",t.getAttribute("aria-pressed")!=="true");return}
   if(t.dataset.pickcli){const c=clients().find(x=>x.id===t.dataset.pickcli);if(c){$("cliPick").value=c.n;$("cliSug").hidden=true;$("cliPick").setAttribute("aria-expanded","false");renderCliPick()}return}
@@ -1535,6 +1571,7 @@ $("ncAdd").onclick=()=>{const n=$("ncName").value.trim();if(!n){toast("Digite o 
   cliAdd({n,tel:$("ncTel").value.trim(),ant:Math.max(0,Math.round(+$("ncAnt").value||0))});$("ncName").value="";$("ncTel").value="";$("ncAnt").value="";toast("Cliente "+n+" cadastrado.");render()};
 $("barbAdd").onclick=()=>{readDraft();draft.barbers.push({id:newId("b"),n:"",p:40});drawAjustes();$("bn"+(draft.barbers.length-1)).focus()};
 $("svcAdd").onclick=()=>{readDraft();draft.services.push({n:"",v:0});drawAjustes();$("sn"+(draft.services.length-1)).focus()};
+$("discVal").addEventListener("input",()=>renderDisc());
 $("fixAdd").onclick=()=>{readDraft();draft.fixed.push({n:"",c:"",v:0});drawAjustes();const k=draft.fixed.length-1;$("fc"+k).value="";$("fc"+k).focus()};
 $("cfgSave").onclick=async()=>{readDraft();$("cfgMsg").textContent="Salvando…";try{await store.saveCfg(draft);state.cfg=Object.assign({},DEFAULT_CFG,JSON.parse(JSON.stringify(draft)));cfgShownFrom=null;$("cfgMsg").textContent="Ajustes salvos.";render()}catch(e){$("cfgMsg").textContent="Não foi possível salvar: "+errMsg(e)}};
 
