@@ -195,6 +195,7 @@ textarea{background:var(--surface);border:1px solid var(--line);border-radius:10
 .sync{width:8px;height:8px;border-radius:50%;background:var(--in);display:inline-block}
 .sync.off{background:var(--warn)}
 body.role-barber .owner-only{display:none!important}
+body.role-barber a.wa,body.role-barber [data-addtel]{display:none!important}
 body.role-owner .barber-only{display:none!important}
 .pinrow{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:-2px 0 6px}
 .pinrow .ok{color:var(--in);font-weight:700}
@@ -731,7 +732,7 @@ nav.tabs button[aria-current=page]{color:var(--accent);font-weight:800}
   <button data-v="mes" class="owner-only"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Mês</button>
   <button data-v="hist" class="owner-only"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Histórico</button>
   <button data-v="clientes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="16" cy="12" r="1.5"/></svg>Clientes</button>
-  <button data-v="retorno"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M12 7v5l3 2"/></svg>Retorno<span class="badge" id="remBadge" hidden></span></button>
+  <button data-v="retorno" class="owner-only"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M12 7v5l3 2"/></svg>Retorno<span class="badge" id="remBadge" hidden></span></button>
   <button data-v="ajustes" class="owner-only"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Ajustes</button>
 </div></nav>
 
@@ -964,7 +965,7 @@ async function onAuth(u){stopData();admT=0;ME.pinMes="";
   if(!ME.role){await auth.signOut();$("aPinErr").textContent="Este acesso foi desativado. Fale com o responsável.";return}
   document.body.classList.toggle("role-owner",ME.role==="owner");document.body.classList.toggle("role-barber",ME.role==="barber");
   $("whoName").textContent=ME.role==="owner"?"Responsável":"";
-  if(ME.role==="barber"&&["mes","hist","ajustes"].includes(state.view))state.view="lancar";
+  if(ME.role==="barber"&&["mes","hist","ajustes","retorno"].includes(state.view))state.view="lancar";
   if(ME.role==="barber")state.type="in";
   $("authBox").hidden=true;state.mesOpen=false;if(ME.role==="owner")loadPin();startData();checkImport()}
 function sair(){auth.signOut()}
@@ -1521,7 +1522,7 @@ document.addEventListener("click",async ev=>{
   if(t&&t.id==="freeTicker"){openKpiList("gratis");return}
   if(t&&t.dataset.kopen){openClient(t.dataset.kopen);return}
   if(!t)return;
-  if(t.dataset.v){let v=t.dataset.v;if(PROT.includes(v)&&ME.role==="owner"&&ME.pinMes&&!state.mesOpen){state.lockFor=v;v="lock";$("lockPin").value="";$("lockMsg").textContent="";$("lockReset").hidden=true;setLockText()}
+  if(t.dataset.v){let v=t.dataset.v;if(ME.role==="barber"&&["mes","hist","ajustes","retorno"].includes(v))return;if(PROT.includes(v)&&ME.role==="owner"&&ME.pinMes&&!state.mesOpen){state.lockFor=v;v="lock";$("lockPin").value="";$("lockMsg").textContent="";$("lockReset").hidden=true;setLockText()}
     if(!PROT.includes(v)&&v!=="lock")state.mesOpen=false;state.view=v;render();window.scrollTo(0,0);if(v==="lock")setTimeout(()=>$("lockPin").focus(),50);return}
   if(t.dataset.lbarb){pinTarget=loginList.find(b=>b.id===t.dataset.lbarb);if(!pinTarget)return;$("aPinName").textContent="Olá, "+pinTarget.n.split(" ")[0]+"!";$("aPinIn").value="";$("aPinErr").textContent="";aShow("aPin");setTimeout(()=>$("aPinIn").focus(),50);return}
   if(t.dataset.admdel){if(t.dataset.admdel===ME.uid){toast("Você não pode remover o seu próprio acesso.");return}try{await fs.doc("admins/"+t.dataset.admdel).delete();toast("Acesso removido.")}catch(e){toast("Não deu: "+errMsg(e))}renderAdmins(true);return}
