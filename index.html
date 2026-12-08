@@ -359,6 +359,7 @@ nav.tabs button[aria-current=page]{color:var(--accent);font-weight:800}
 @keyframes tkBlink{0%{opacity:1}100%{opacity:.15}}
 @keyframes tkGlow{0%,100%{box-shadow:0 0 0 0 rgba(212,166,74,0)}50%{box-shadow:0 0 0 3px rgba(212,166,74,.35)}}
 @media (min-width:1100px){#v-lancar>#freeTicker{grid-column:1/-1;grid-row:1}#v-lancar>.card:last-child{grid-row:2/span 12}}
+.tk-n{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 6px;border-radius:999px;background:var(--accent-fg);color:var(--accent);font-family:var(--f-num);font-size:14px}
 </style>
 </head><body>
 <div class="inst-ov" id="instOv" hidden><div class="inst-card" role="dialog" aria-modal="true" aria-labelledby="instT"><h3 id="instT">Instalar o app</h3><div id="instBody"></div><button class="btn primary" id="instClose" type="button">Entendi</button></div></div>
@@ -410,7 +411,7 @@ nav.tabs button[aria-current=page]{color:var(--accent);font-weight:800}
   <!-- LANÇAR -->
   <button class="inst-btn inst-top" data-install="1" type="button" hidden>📲 Instalar o app na tela inicial</button>
 <section class="view" id="v-lancar">
-    <button class="ticker" id="freeTicker" type="button" hidden aria-label="Clientes com corte grátis liberado"><span class="tk-tag"><i class="tk-dot"></i>CORTE GRÁTIS</span><span class="tk-win"><span class="tk-run" id="freeRun"></span></span></button>
+    <button class="ticker" id="freeTicker" type="button" hidden aria-label="Clientes com corte grátis liberado"><span class="tk-tag"><i class="tk-dot"></i><b class="tk-n" id="freeN">0</b><span id="freeLbl">CORTE GRÁTIS</span></span><span class="tk-win"><span class="tk-run" id="freeRun"></span></span></button>
     <div class="daybar">
       <label style="flex:1;min-width:150px">Data do lançamento<input type="date" id="fDate"></label>
     </div>
@@ -1357,6 +1358,7 @@ function openDay(day){
 function renderTicker(){const el=$("freeTicker");if(!el)return;
   const ready=clients().filter(c=>stampInfo(c.id).ready).sort((a,b)=>a.n.localeCompare(b.n));
   if(!ready.length){el.hidden=true;el.dataset.sig="";return}
+  $("freeN").textContent=ready.length;$("freeLbl").textContent=ready.length>1?"CORTES GRÁTIS":"CORTE GRÁTIS";
   const sig=ready.map(c=>c.id).join(",");el.hidden=false;if(el.dataset.sig===sig)return;el.dataset.sig=sig;
   const item=c=>`<span class="tk-it">🎁 <b>${esc(c.n)}</b> tem corte grátis</span>`;
   const one=ready.map(item).join('<span class="tk-sep">▲</span>')+'<span class="tk-sep">▲</span>';
