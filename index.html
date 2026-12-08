@@ -336,6 +336,15 @@ nav.tabs button[aria-current=page]{color:var(--accent);font-weight:800}
   #v-mes{grid-template-columns:repeat(3,minmax(0,1fr))}
   #v-ajustes{columns:3}
 }
+.ckpi .ck-btn{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;min-width:0;text-align:left;color:var(--fg);font:inherit;cursor:pointer}
+.ckpi .ck-btn:hover{border-color:var(--accent)}
+.ckpi .ck-btn i{font-style:normal;font-size:11px;color:var(--accent);font-weight:700}
+.ckpi .ck-hot{border-color:var(--accent)}
+.kl{display:flex;flex-direction:column}
+.kl-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.kl-row:first-child{border-top:0}
+.kl-name{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;background:none;border:0;padding:0;text-align:left;color:var(--fg);font:inherit;cursor:pointer}
+.kl-name small{color:var(--muted);font-size:12px}
 </style>
 </head><body>
 <div class="inst-ov" id="instOv" hidden><div class="inst-card" role="dialog" aria-modal="true" aria-labelledby="instT"><h3 id="instT">Instalar o app</h3><div id="instBody"></div><button class="btn primary" id="instClose" type="button">Entendi</button></div></div>
@@ -1303,9 +1312,9 @@ function renderClientes(){
    const ativos=cl.filter(c=>c.ultCorte&&daysBetween(c.ultCorte,t)<=30).length;
    const gratis=cl.filter(c=>stampInfo(c.id).ready).length;
    $("cliKpi").innerHTML=`<div class="ck-main"><small>Clientes cadastrados</small><b class="num">${tot}</b><span>${novos?`+${novos} novo${novos>1?"s":""} em ${new Date(state.month+"-15T12:00").toLocaleDateString("pt-BR",{month:"long"})}`:"nenhum novo neste mês"}</span></div>
-    <div><small>Vieram nos últimos 30 dias</small><b class="num">${ativos}</b></div>
-    <div><small>Com WhatsApp</small><b class="num">${wa}</b></div>
-    <div><small>Com corte grátis</small><b class="num">${gratis}</b></div>`}
+    <button class="ck-btn" data-ckpi="ativos" type="button"><small>Vieram nos últimos 30 dias</small><b class="num">${ativos}</b><i>ver quem ›</i></button>
+    <button class="ck-btn" data-ckpi="wa" type="button"><small>Com WhatsApp</small><b class="num">${wa}</b><i>ver quem ›</i></button>
+    <button class="ck-btn${gratis?" ck-hot":""}" data-ckpi="gratis" type="button"><small>Com corte grátis</small><b class="num">${gratis}</b><i>ver quem ›</i></button>`}
   const f=fid();$("fidRule").textContent=`A cada ${f.meta} atendimentos (${contaEff().join(", ")}), o cliente ganha ${f.gratis.toLowerCase()} grátis. O selo entra quando você escolhe o cliente na hora de lançar o serviço.`;
   const q=($("cliSearch").value||"").trim().toLowerCase();
   const list=clients().filter(c=>!q||c.n.toLowerCase().includes(q)||(c.tel||"").includes(q)).map(c=>Object.assign({si:stampInfo(c.id)},c))
@@ -1330,7 +1339,20 @@ function openDay(day){
    <button class="btn primary" data-goday="${iso}" style="width:100%;margin-top:12px">Lançar neste dia</button>`;
   $("sheetBg").hidden=false;state.sheetDay=day;state.sheetCli=null;
 }
-function closeSheet(){$("sheetBg").hidden=true;state.sheetDay=null;state.sheetCli=null}
+function openKpiList(kind){
+  const t=todayISO(),f=fid();let list=clients(),title,empty,note="";
+  if(kind==="gratis"){list=list.filter(c=>stampInfo(c.id).ready);title="Com corte grátis";empty="Nenhum cliente com corte grátis disponível agora.";note="Já completaram "+f.meta+" atendimentos. O grátis é usado marcando a opção de corte grátis na hora de lançar o serviço do cliente."}
+  else if(kind==="ativos"){list=list.filter(c=>c.ultCorte&&daysBetween(c.ultCorte,t)<=30);title="Vieram nos últimos 30 dias";empty="Nenhum cliente veio nos últimos 30 dias."}
+  else{list=list.filter(c=>waNumber(c.tel));title="Com WhatsApp";empty="Nenhum cliente com WhatsApp cadastrado."}
+  list.sort((a,b)=>String(b.ultCorte||"").localeCompare(String(a.ultCorte||""))||a.n.localeCompare(b.n));
+  const msgG=c=>`Fala, ${c.n.split(" ")[0]}! Tudo certo? Seu cartão fidelidade da Sholla Barbearia completou ${f.meta} selos e você tem um corte GRÁTIS esperando 💈 Bora agendar?`;
+  $("shTitle").textContent=title+" · "+list.length;$("shTitle").style.textTransform="none";
+  $("shBody").innerHTML=(note?`<p style="margin:0 0 10px;color:var(--muted);font-size:13px">${note}</p>`:"")+(list.length?`<div class="kl">${list.map(c=>{const si=stampInfo(c.id),lc=lastCut(c.id),d=lc?daysBetween(lc,t):null;
+    return`<div class="kl-row"><button class="kl-name" data-kopen="${c.id}" type="button"><b>${esc(c.n)}</b><small>${c.tel?esc(c.tel)+" · ":""}${lc?"último corte "+lc.split("-").reverse().slice(0,2).join("/")+" ("+(d===0?"hoje":d===1?"ontem":"há "+d+" dias")+")":"sem visitas"} · ${Math.min(si.cur,f.meta)}/${f.meta} selos</small></button>
+    ${waNumber(c.tel)?`<a class="wa sm" href="https://wa.me/${waNumber(c.tel)}?text=${encodeURIComponent(kind==="gratis"?msgG(c):waFree(c))}" target="_blank" rel="noopener">${WA_ICON}WhatsApp</a>`:""}</div>`}).join("")}</div>`:`<div class="empty">${empty}</div>`);
+  $("sheetBg").hidden=false;state.sheetDay=null;state.sheetCli=null;
+}
+function closeSheet(){$("sheetBg").hidden=true;$("shTitle").style.textTransform="capitalize";state.sheetDay=null;state.sheetCli=null}
 function renderHist(){
   let list=state.entries.slice();if(state.hist!=="all")list=list.filter(e=>e.tipo===state.hist||(state.hist==="out"&&e.tipo==="rep"));
   document.querySelectorAll("#histFilter .chip").forEach(c=>c.setAttribute("aria-pressed",c.dataset.f===state.hist));
@@ -1398,7 +1420,10 @@ async function addEntry(e){
 document.addEventListener("click",ev=>{const r=ev.target.closest&&ev.target.closest("rect.hit");if(r)openDay(+r.dataset.day);
   const a=ev.target.closest&&ev.target.closest("a[data-sent]");if(a){const id=a.dataset.sent;setTimeout(()=>{markReminded(id);toast("Lembrete marcado como enviado.");render()},800)}});
 document.addEventListener("click",async ev=>{
-  const t=ev.target.closest("button");if(!t)return;
+  const t=ev.target.closest("button");
+  if(t&&t.dataset.ckpi){openKpiList(t.dataset.ckpi);return}
+  if(t&&t.dataset.kopen){openClient(t.dataset.kopen);return}
+  if(!t)return;
   if(t.dataset.v){let v=t.dataset.v;if(v==="mes"&&ME.role==="owner"&&ME.pinMes&&!state.mesOpen){v="lock";$("lockPin").value="";$("lockMsg").textContent=""}
     if(v!=="mes"&&v!=="lock")state.mesOpen=false;state.view=v;render();window.scrollTo(0,0);if(v==="lock")setTimeout(()=>$("lockPin").focus(),50);return}
   if(t.dataset.lbarb){pinTarget=loginList.find(b=>b.id===t.dataset.lbarb);if(!pinTarget)return;$("aPinName").textContent="Olá, "+pinTarget.n.split(" ")[0]+"!";$("aPinIn").value="";$("aPinErr").textContent="";aShow("aPin");setTimeout(()=>$("aPinIn").focus(),50);return}
