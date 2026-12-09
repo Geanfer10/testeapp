@@ -379,6 +379,30 @@ nav.tabs button[aria-current=page]{color:var(--accent);font-weight:800}
 @media (min-width:700px){.fx-top b{font-size:19px}}
 .fx-bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.fx-bar i{display:block;height:100%;background:var(--in);border-radius:4px}
 .fx-pct{display:block;margin:4px 0 6px;color:var(--muted);font-size:12px}
+.bday{margin-bottom:8px;padding:8px 12px;border-radius:12px;background:rgba(212,166,74,.12);border:1px solid var(--accent);font-size:14px}
+.wa.sent{opacity:.7}
+.av{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;object-fit:cover;flex:none;color:#fff;font-weight:800;font-family:var(--f-body);font-style:normal;vertical-align:middle;border:0}
+.blist button{flex-direction:column;align-items:center;text-align:center;gap:8px;padding:16px 10px}
+.blist .lb-av{box-shadow:0 0 0 2px var(--accent)}
+.avbtn{position:relative;border:0;background:none;padding:0;cursor:pointer;flex:none;min-height:0}
+.avbtn i{position:absolute;right:-4px;bottom:-4px;width:20px;height:20px;border-radius:50%;background:var(--surface-2);border:1px solid var(--line);font-size:11px;display:flex;align-items:center;justify-content:center;font-style:normal}
+.chip-av{display:inline-flex;align-items:center;gap:6px;padding-left:4px!important}
+nav.tabs .nb{position:absolute;top:6px;left:calc(50% + 7px);width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--surface);animation:tkBlink 1.2s steps(2,start) infinite}
+.wip{border-color:var(--accent);display:flex;flex-direction:column;gap:10px;background:linear-gradient(160deg,rgba(212,166,74,.14),var(--surface) 55%)}
+.wip-tag{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;font-size:11px;font-weight:800;letter-spacing:.12em;color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:5px 10px}
+.wip-tag i{width:8px;height:8px;border-radius:50%;background:var(--accent);animation:tkBlink 1s steps(2,start) infinite}
+.wip-t{font-family:var(--f-display);font-size:38px;letter-spacing:.03em;margin:0;line-height:1}
+.wip-bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.wip-bar i{display:block;height:100%;width:40%;border-radius:5px;background:repeating-linear-gradient(45deg,var(--accent) 0 10px,#b98a33 10px 20px);background-size:28px 28px;animation:wipMove 1.2s linear infinite}
+@keyframes wipMove{from{background-position:0 0}to{background-position:28px 0}}
+.wip-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.wip-list li{display:flex;flex-direction:column;gap:2px;padding:10px 0 10px 26px;border-top:1px solid var(--line);position:relative}
+.wip-list li:first-child{border-top:0}.wip-list li::before{content:"⏳";position:absolute;left:0;top:10px;font-size:14px}
+.wip-list span{color:var(--muted);font-size:13px}
+.wip-plan{border-radius:20px;padding:16px;background:linear-gradient(140deg,#E3BC67,#B98A33);color:#141311;display:flex;flex-direction:column;gap:4px}
+.wip-plan small{font-size:10px;font-weight:800;letter-spacing:.14em}.wip-plan b{font-family:var(--f-display);font-size:26px;letter-spacing:.02em}
+.wip-plan .num{font-size:24px;font-weight:600}.wip-plan em{font-style:normal;font-weight:700;margin-left:4px}.wip-plan p{margin:4px 0 0;font-size:13px;font-weight:600}
+.wip-done{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;font-size:14px}
 </style>
 </head><body>
 <div class="inst-ov" id="instOv" hidden><div class="inst-card" role="dialog" aria-modal="true" aria-labelledby="instT"><h3 id="instT">Instalar o app</h3><div id="instBody"></div><button class="btn primary" id="instClose" type="button">Entendi</button></div></div>
@@ -612,7 +636,8 @@ nav.tabs button[aria-current=page]{color:var(--accent);font-weight:800}
       <div class="form">
         <label>Nome<input type="text" id="ncName" placeholder="Nome do cliente"></label>
         <label>Telefone<input type="text" id="ncTel" inputmode="tel" placeholder="(61) 9…"></label>
-        <label class="full">Cortes antes do app (selos que ele já tinha)<input type="number" id="ncAnt" min="0" max="99" step="1" inputmode="numeric" placeholder="0"></label>
+        <label>Aniversário (dia/mês)<input type="text" id="ncNasc" inputmode="numeric" maxlength="5" placeholder="dd/mm" data-ddmm></label>
+        <label>Cortes antes do app<input type="number" id="ncAnt" min="0" max="99" step="1" inputmode="numeric" placeholder="0"></label>
         <button class="btn primary full" id="ncAdd">Cadastrar cliente</button>
       </div>
     </div>
@@ -621,6 +646,11 @@ nav.tabs button[aria-current=page]{color:var(--accent);font-weight:800}
   </section>
 
   <section class="view" id="v-retorno" hidden>
+    <div class="card" id="anivCard">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2 style="margin-bottom:4px">Aniversariantes</h2><span class="num" id="anivCount" style="color:var(--muted);font-size:13px;white-space:nowrap"></span></div>
+      <p style="margin:0 0 6px;color:var(--muted);font-size:13px">Clientes que fazem aniversário neste mês e nos próximos 7 dias. Toque em Parabéns para abrir o WhatsApp com a mensagem pronta (dá para mudar o texto em Ajustes).</p>
+      <div id="anivList"></div>
+    </div>
     <div class="card" id="remCard">
       <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2 style="margin-bottom:4px">Período de retorno</h2><span class="num" id="remCount" style="color:var(--muted);font-size:13px"></span></div>
       <p id="remRule" style="margin:0 0 6px;color:var(--muted);font-size:13px"></p>
@@ -634,6 +664,45 @@ nav.tabs button[aria-current=page]{color:var(--accent);font-weight:800}
     <div class="card" id="noTelCard" hidden>
       <h3>No período, mas sem WhatsApp cadastrado</h3>
       <div id="noTelList"></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-planos" hidden>
+    <div class="card wip">
+      <div class="wip-tag"><i></i>ATUALIZAÇÃO EM ANDAMENTO</div>
+      <h2 class="wip-t">PLANOS DE CORTE</h2>
+      <p style="margin:0;color:var(--muted);font-size:14px;line-height:1.5">Estamos construindo o <b style="color:var(--fg)">Clube Sholla</b>: planos mensais para os clientes cortarem com a gente todo mês, pagando um valor fixo.</p>
+      <div class="wip-bar" role="img" aria-label="Desenvolvimento em andamento"><i></i></div>
+      <small style="color:var(--muted)">Em desenvolvimento · chega numa próxima versão do app</small>
+    </div>
+    <div class="card">
+      <h3>O que vem aí</h3>
+      <ul class="wip-list">
+        <li><b>Planos mensais</b><span>Ex.: 4 cortes por mês, ou corte e barba ilimitados, com os dias da semana em que vale.</span></li>
+        <li><b>Assinante na hora de lançar</b><span>Ao escolher o cliente, o app mostra o plano dele e quantos cortes ainda tem no mês.</span></li>
+        <li><b>Comissão por corte de assinante</b><span>O barbeiro recebe um valor combinado por cada corte de cliente do clube.</span></li>
+        <li><b>Mensalidade pelo WhatsApp</b><span>Aviso de vencimento com a chave Pix e registro de “recebi”.</span></li>
+        <li><b>Painel do clube</b><span>Receita fixa do mês, assinantes em dia e atrasados.</span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Prévia de um plano <small style="text-transform:none;letter-spacing:0;font-weight:500">· exemplo</small></h3>
+      <div class="wip-plan">
+        <small>CLUBE SHOLLA</small><b>Clube Corte</b>
+        <div><span class="num">R$ 99,90</span><em>/mês</em></div>
+        <p>4 cortes por mês · segunda a quinta · 10% de desconto em produtos</p>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Já chegou nesta versão</h3>
+      <ul class="wip-done">
+        <li>✅ Foto de cada barbeiro (o dono coloca em Ajustes)</li>
+        <li>✅ Aniversário do cliente e lista de aniversariantes</li>
+        <li>✅ Desconto em R$ ou % na hora de lançar</li>
+        <li>✅ Lançar vários itens de uma vez (combo)</li>
+        <li>✅ Letreiro de cortes grátis na tela inicial</li>
+      </ul>
+      <p style="margin:10px 0 0;color:var(--muted);font-size:13px">Tem uma ideia para o app? Fala com o Gabriel. 💈</p>
     </div>
   </section>
 
@@ -674,6 +743,7 @@ nav.tabs button[aria-current=page]{color:var(--accent);font-weight:800}
         <label style="justify-content:flex-end"><span style="display:flex;align-items:center;gap:8px;color:var(--fg);font-size:14px;font-weight:500;min-height:44px"><input type="checkbox" id="remOn" style="width:20px;height:20px;min-height:0"> Lembretes ativos</span></label>
         <label class="full">Mensagem do lembrete (15 dias)<textarea id="remMsg"></textarea></label>
         <label class="full">Mensagem do botão WhatsApp da contagem (envio a qualquer momento)<textarea id="remFree" style="min-height:70px"></textarea></label>
+        <label class="full">Mensagem de aniversário (use {nome})<textarea id="remAniv" style="min-height:90px"></textarea></label>
       </div>
     </div>
     <div class="card">
@@ -722,7 +792,7 @@ nav.tabs button[aria-current=page]{color:var(--accent);font-weight:800}
         <button class="btn danger" id="accSair" style="grid-column:1/-1">Sair desta conta</button>
       </div>
     </div>
-    <p class="ver" style="column-span:all;text-align:center;color:var(--muted);font-size:12px;margin:4px 0 0">Sholla · Caixa da barbearia · versão 1.1</p>
+    <p class="ver" style="column-span:all;text-align:center;color:var(--muted);font-size:12px;margin:4px 0 0">Sholla · Caixa da barbearia · versão 1.2</p>
   </section>
 </div>
 
@@ -733,9 +803,11 @@ nav.tabs button[aria-current=page]{color:var(--accent);font-weight:800}
   <button data-v="hist" class="owner-only"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Histórico</button>
   <button data-v="clientes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="16" cy="12" r="1.5"/></svg>Clientes</button>
   <button data-v="retorno" class="owner-only"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M12 7v5l3 2"/></svg>Retorno<span class="badge" id="remBadge" hidden></span></button>
+  <button data-v="planos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>Planos<span class="nb" aria-label="novidade"></span></button>
   <button data-v="ajustes" class="owner-only"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Ajustes</button>
 </div></nav>
 
+<input type="file" id="fotoIn" accept="image/*" hidden>
 <div class="sheet-bg" id="sheetBg" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="shTitle"><div class="grab"></div>
   <header><h2 id="shTitle" style="text-transform:capitalize"></h2><button class="x" id="shClose" aria-label="Fechar">×</button></header>
   <div id="shBody"></div></div></div>
@@ -753,7 +825,7 @@ const DEFAULT_CFG={
   fixed:[{n:"Aluguel",c:"Aluguel",v:0},{n:"Energia",c:"Energia",v:0},{n:"Internet",c:"Internet/telefone",v:0}],
   goal:0, off:"0",
   fid:{meta:10,gratis:"Corte",conta:["Corte","Corte + barba"],com:true},
-  lembrete:{on:true,dias:15,msg:"Fala, {nome}! Tudo certo? Já faz {dias} dias do seu último corte aqui na Sholla Barbearia 💈\n\nBora deixar o visual em dia? Me responde aqui que eu separo um horário pra você.\n\nSeu cartão fidelidade está com {selos} selos, faltam {faltam} pro corte grátis!",livre:"Fala, {nome}! Tudo certo? Aqui é da Sholla Barbearia 💈 "}
+  lembrete:{aniv:"Parabéns, {nome}! 🎉 A Sholla Barbearia te deseja um feliz aniversário, muita saúde e sucesso!\n\nPra comemorar, seu corte essa semana sai com 20% de desconto 💈 É só chamar aqui que a gente separa um horário.",on:true,dias:15,msg:"Fala, {nome}! Tudo certo? Já faz {dias} dias do seu último corte aqui na Sholla Barbearia 💈\n\nBora deixar o visual em dia? Me responde aqui que eu separo um horário pra você.\n\nSeu cartão fidelidade está com {selos} selos, faltam {faltam} pro corte grátis!",livre:"Fala, {nome}! Tudo certo? Aqui é da Sholla Barbearia 💈 "}
 };
 const brl=v=>(v<0?"−":"")+"R$ "+Math.abs(v).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
 const pad=n=>String(n).padStart(2,"0");
@@ -868,11 +940,26 @@ const store={
     return batch.commit().catch(err=>{toast("Não foi possível apagar: "+errMsg(err));if(e)MEM.entries.set(id,e);refresh()})},
   async saveCfg(cfg){const old=state.cfg.barbers||[];const batch=fs.batch();
     batch.set(fs.doc("config/geral"),JSON.parse(JSON.stringify(cfg)));
-    (cfg.barbers||[]).forEach(b=>{if(b.uid&&b.email)batch.set(fs.doc("login/"+b.id),{n:b.n,email:b.email})});
+    (cfg.barbers||[]).forEach(b=>{if(b.uid&&b.email)batch.set(fs.doc("login/"+b.id),{n:b.n,email:b.email,foto:b.foto||""})});
     old.forEach(b=>{if(b.uid&&!(cfg.barbers||[]).some(x=>x.id===b.id)){batch.delete(fs.doc("login/"+b.id));batch.update(fs.doc("users/"+b.uid),{ativo:false})}});
     await batch.commit()}
 };
-function cliAdd(c){const ref=fs.collection("clientes").doc();const d={n:c.n,tel:c.tel||"",ant:c.ant||0,atend:0,selos:0,usados:0,criado:Date.now()};
+function avHue(n){let h=0;for(const ch of String(n||""))h=(h*31+ch.charCodeAt(0))%360;return h}
+function avHTML(b,size,cls){size=size||32;const n=(b&&b.n)||"?",st=`width:${size}px;height:${size}px;font-size:${Math.round(size*.42)}px`;
+  return b&&b.foto?`<img class="av ${cls||""}" src="${b.foto}" alt="" style="${st}">`:`<span class="av ${cls||""}" style="${st};background:linear-gradient(145deg,hsl(${avHue(n)} 36% 44%),hsl(${avHue(n)} 40% 24%))">${esc(n.trim().charAt(0).toUpperCase())}</span>`}
+function barbByName(n){return barbers().find(b=>b.n===n)||null}
+function fotoResize(file){return new Promise((res,rej)=>{const url=URL.createObjectURL(file),img=new Image();
+  img.onload=()=>{try{const S=200,c=document.createElement("canvas");c.width=c.height=S;const m=Math.min(img.naturalWidth,img.naturalHeight);
+    c.getContext("2d").drawImage(img,(img.naturalWidth-m)/2,(img.naturalHeight-m)/2,m,m,0,0,S,S);URL.revokeObjectURL(url);res(c.toDataURL("image/jpeg",.82))}catch(e){rej(e)}};
+  img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error("imagem inválida"))};img.src=url})}
+function parseNasc(v){v=String(v||"").trim();if(!v)return"";const m=v.match(/^(\d{1,2})\D?(\d{1,2})$/);if(!m)return"";const d=+m[1],mo=+m[2];
+  if(mo<1||mo>12||d<1||d>[31,29,31,30,31,30,31,31,30,31,30,31][mo-1])return"";return pad(mo)+"-"+pad(d)}
+function fmtNasc(n){if(!n)return"";const [mo,d]=n.split("-");return d+"/"+mo}
+function anivInfo(c,t){if(!c||!c.nasc)return null;t=t||todayISO();const y=+t.slice(0,4);let dt=y+"-"+c.nasc;
+  if(c.nasc==="02-29"&&!(y%4===0&&(y%100!==0||y%400===0)))dt=y+"-02-28";let d=daysBetween(t,dt);if(d<0){const y2=y+1;dt=y2+"-"+c.nasc;if(c.nasc==="02-29"&&!(y2%4===0&&(y2%100!==0||y2%400===0)))dt=y2+"-02-28";d=daysBetween(t,dt)}
+  return{dias:d,mesmoMes:c.nasc.slice(0,2)===t.slice(5,7),hoje:d===0,data:dt}}
+function anivText(c){const L=lem();return(L.aniv||DEFAULT_CFG.lembrete.aniv).replace(/\{nome\}/g,c.n.split(" ")[0])}
+function cliAdd(c){const ref=fs.collection("clientes").doc();const d={n:c.n,tel:c.tel||"",ant:c.ant||0,atend:0,selos:0,usados:0,criado:Date.now()};if(c.nasc)d.nasc=c.nasc;
   fs.doc("clientes/"+ref.id).set(d).catch(err=>toast("Cliente não salvo: "+errMsg(err)));
   MEM.clients.push(Object.assign({id:ref.id},d));return ref.id}
 function cliUpdate(id,patch){const c=cliById(id);if(c)Object.assign(c,patch);fs.doc("clientes/"+id).update(patch).catch(err=>toast("Não salvou: "+errMsg(err)))}
@@ -909,7 +996,7 @@ async function showPick(){aShow("aLoading");
     ownerExists=ow.exists;loginList=ls.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>a.n.localeCompare(b.n))}
   catch(e){loginList=[];console.warn(e)}
   if(!ownerExists){showOwner();return}
-  $("aBarbs").innerHTML=loginList.map(b=>`<button data-lbarb="${b.id}"><i>${esc(b.n.trim().charAt(0).toUpperCase())}</i>${esc(b.n)}</button>`).join("");
+  $("aBarbs").innerHTML=loginList.map(b=>`<button data-lbarb="${b.id}">${avHTML(b,64,"lb-av")}<span>${esc(b.n)}</span></button>`).join("");
   $("aNoBarbs").hidden=!!loginList.length;aShow("aPick")}
 let ownerMode="login";
 function showOwner(mode){$("aOwnerErr").textContent="";ownerMode=!ownerExists?"create":(mode==="invite"?"invite":"login");
@@ -1084,7 +1171,7 @@ function renderLancar(){
   renderCliPick();
   const bs=barbers();if(state.barb>=bs.length)state.barb=0;
   $("barbWrap").hidden=bs.length<2||ME.role==="barber";
-  $("barbChips").innerHTML=bs.map((b,i)=>`<button class="chip" data-barb="${i}" aria-pressed="${i===state.barb}">${esc(b.n)}</button>`).join("");
+  $("barbChips").innerHTML=bs.map((b,i)=>`<button class="chip chip-av" data-barb="${i}" aria-pressed="${i===state.barb}">${avHTML(b,24)}${esc(b.n)}</button>`).join("");
   $("payChips").innerHTML=PAYS.map(p=>`<button class="chip" data-pay="${p}" aria-pressed="${p===state.pay}">${p}</button>`).join("");
   $("multiBtn").setAttribute("aria-pressed",!!state.multi);$("svcHint").textContent=state.multi?"Toque nos itens e em Lançar":"Toque no serviço para lançar";
   $("svcGrid").innerHTML=state.cfg.services.map((s,i)=>{const q=state.multi?(state.cart[i]||0):0;return`<button class="svc" data-svc="${i}" ${state.multi?`aria-pressed="${q>0}"`:""} ${state.canWrite?"":"disabled"}>${q?`<i class="qty">×${q}</i>`:""}${s.prod?`<small class="tag">produto</small>`:""}<span>${esc(s.n)}</span><b class="num">${brl(s.v)}</b></button>`}).join("");
@@ -1257,7 +1344,7 @@ function renderKP(){
   tips.forEach(e=>{const n=e.barbeiro;(g[n]=g[n]||{n,q:0,fat:0,com:0,items:[]});g[n].gj=(g[n].gj||0)+e.valor;g[n].items.push(e)});
   const arr=Object.values(g).sort((x,y)=>y.q-x.q),max=Math.max(...arr.map(x=>x.q));
   html+=`<h3 style="margin-top:4px">Por barbeiro <span style="text-transform:none;letter-spacing:0;font-weight:500">· toque para ver os atendimentos</span></h3>`+arr.map(x=>{const op=k.open===x.n;
-    return`<div class="bb"><button class="kpbarb" data-kbarb="${esc(x.n)}" aria-expanded="${op}"><b style="font-weight:700">${op?"▾":"▸"} ${esc(x.n)}</b><br>
+    return`<div class="bb"><button class="kpbarb" data-kbarb="${esc(x.n)}" aria-expanded="${op}"><b style="font-weight:700;display:inline-flex;align-items:center;gap:8px">${op?"▾":"▸"} ${avHTML(barbByName(x.n)||{n:x.n},28)} ${esc(x.n)}</b><br>
     <small>${(x.q/list.length*100).toFixed(0)}% dos atendimentos · ${brl(x.fat)} · ticket ${brl(x.fat/Math.max(1,x.items.filter(e=>e.tipo==="in"&&!isGorj(e)).length))}${x.com?" · comissão "+brl(x.com):""}${x.gj?" · gorjetas "+brl(x.gj):""}${(()=>{const dd=x.items.reduce((a,e)=>a+(e.desconto||0),0);return dd?" · descontos "+brl(dd):""})()} · ${(x.q/days).toFixed(1)}/dia</small></button>
     <span class="big">${x.q}</span><div class="bar"><i style="width:${x.q/max*100}%"></i></div>
     ${op?`<div class="kplist">${x.items.slice().sort((p,q)=>(q.data+(q.criado||0))>(p.data+(p.criado||0))?1:-1).map(e=>{const h=hourOf(e);
@@ -1319,7 +1406,7 @@ function renderMeus(){
   const mine=R_.list.filter(e=>e.bid===ME.bid),at=mine.filter(isAtend);
   const fat=at.reduce((x,e)=>x+(e.tipo==="in"?e.valor:0),0),com=mine.reduce((x,e)=>x+((e.tipo==="in"||e.tipo==="brinde")?(comOf(e)):0),0),pago=mine.filter(e=>e.tipo==="rep").reduce((x,e)=>x+e.valor,0);
   const b0=barbers().find(x=>x.id===ME.bid);
-  $("meusBox").innerHTML=`<h3>${esc(ME.name||"Meus números")} ${b0&&b0.p?`· comissão ${b0.p}%`:""}</h3><div class="kpt"><div><small>Atendimentos</small><span class="num">${at.length}</span></div>
+  $("meusBox").innerHTML=`${b0?`<div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">${avHTML(b0,56)}<b style="font-family:var(--f-display);font-size:24px;letter-spacing:.03em">${esc(b0.n.toUpperCase())}</b></div>`:""}<h3>${esc(ME.name||"Meus números")} ${b0&&b0.p?`· comissão ${b0.p}%`:""}</h3><div class="kpt"><div><small>Atendimentos</small><span class="num">${at.length}</span></div>
     <div><small>Faturei</small><span class="num">${brl(fat)}</span></div>
     <div><small>Minha comissão</small><span class="num">${brl(com)}</span></div>
     <div><small>Já recebi</small><span class="num">${brl(pago)}</span></div></div>
@@ -1340,7 +1427,7 @@ function renderCom(all){
   $("comCard").hidden=!arr.length&&bs.length<2;
   if(!arr.length){$("comBox").innerHTML=`<div class="empty" style="padding:8px">Cadastre os barbeiros e a % de cada um em Ajustes.</div>`;return}
   $("comBox").innerHTML=arr.map(x=>{const falta=Math.round((x.com-x.pago)*100)/100;
-    return`<div class="barb"><b>${esc(x.n)}${x.p!=null?` <small>· ${x.p}%</small>`:""}</b><span class="num ${falta>0?"neg":""}">${falta>0?"a pagar "+brl(falta):"em dia"}</span>
+    return`<div class="barb"><b style="display:inline-flex;align-items:center;gap:8px">${avHTML(barbByName(x.n)||{n:x.n},30)}${esc(x.n)}${x.p!=null?` <small>· ${x.p}%</small>`:""}</b><span class="num ${falta>0?"neg":""}">${falta>0?"a pagar "+brl(falta):"em dia"}</span>
     <small>${x.at} serviços · faturou ${brl(x.fat)} · parte dele ${brl(x.com-x.gj)} · parte da casa ${brl(x.fat-(x.com-x.gj))}${x.gj?` · gorjetas ${brl(x.gj)}`:""} · já pago ${brl(x.pago)}</small>
     ${falta>0&&state.canWrite?`<button class="btn ghost" data-pagar="${esc(x.n)}" data-valor="${falta}" style="min-height:34px;padding:6px 12px;font-size:13px">Registrar pagamento</button>`:"<span></span>"}</div>`}).join("");
 }
@@ -1349,9 +1436,10 @@ function renderCliPick(){
   const v=($("cliPick").value||"").trim(),c=selectedClient(),f=fid();
   if(!v){$("cliInfo").innerHTML="";return}
   if(!c){if($("cliQuick")&&$("cliQuick").dataset.n===v)return;$("cliInfo").innerHTML=`<div style="display:flex;gap:8px;flex-wrap:wrap"><input type="text" id="cliQuickTel" inputmode="tel" placeholder="WhatsApp (opcional)" style="flex:1;min-width:150px"><button class="btn ghost" id="cliQuick" data-n="${esc(v)}" style="min-height:44px;padding:6px 12px">+ Cadastrar "${esc(v)}"</button></div>`;return}
-  const si=stampInfo(c.id);
-  $("cliInfo").innerHTML=si.ready?`<div class="reward"><span>${esc(c.n)} completou ${f.meta} selos!</span><label><input type="checkbox" id="useFree"> Usar ${esc(f.gratis)} grátis agora</label></div>`
-    :`<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">${stampsHTML(si.cur,f.meta)}<span style="color:var(--muted)">${si.cur} de ${f.meta} · faltam ${f.meta-si.cur}</span></div>`;
+  const si=stampInfo(c.id),ai=anivInfo(c);
+  const bday=ai&&(ai.hoje||ai.dias<=7||(ai.mesmoMes&&ai.dias>300))?`<div class="bday">🎂 ${ai.hoje?"<b>Aniversário HOJE!</b>":ai.dias>300?"Fez aniversário este mês ("+fmtNasc(c.nasc)+")":"Aniversário "+(ai.dias===1?"amanhã":"em "+ai.dias+" dias")+" ("+fmtNasc(c.nasc)+")"}</div>`:"";
+  $("cliInfo").innerHTML=bday+(si.ready?`<div class="reward"><span>${esc(c.n)} completou ${f.meta} selos!</span><label><input type="checkbox" id="useFree"> Usar ${esc(f.gratis)} grátis agora</label></div>`
+    :`<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">${stampsHTML(si.cur,f.meta)}<span style="color:var(--muted)">${si.cur} de ${f.meta} · faltam ${f.meta-si.cur}</span></div>`);
 }
 function norm(t){return String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")}
 function showSug(){
@@ -1366,7 +1454,19 @@ function showSug(){
     return`<button type="button" role="option" data-pickcli="${c.id}"><b>${name}</b><small>${si.ready?"🎁 grátis disponível":Math.min(si.cur,f.meta)+"/"+f.meta+" selos"}</small></button>`}).join("");
   box.hidden=false;$("cliPick").setAttribute("aria-expanded","true");
 }
-function renderReminders(){
+function renderAniv(){const t=todayISO(),y=t.slice(0,4);
+  const L=clients().map(c=>({c,a:anivInfo(c,t)})).filter(x=>x.a&&(x.a.mesmoMes||x.a.dias<=7)).filter(x=>!(x.a.mesmoMes&&x.a.dias>300&&x.a.dias>7))
+    .sort((p,q)=>{const P=p.a.dias>300?-1000+p.a.dias:p.a.dias,Q=q.a.dias>300?-1000+q.a.dias:q.a.dias;return P-Q});
+  const semDado=clients().filter(c=>!c.nasc).length;
+  $("anivCount").textContent=L.length?L.length+(L.length>1?" clientes":" cliente"):"";
+  const quando=a=>a.hoje?`<b style="color:var(--accent)">É HOJE! 🎉</b>`:a.dias===1?"amanhã":a.dias<=7?`em ${a.dias} dias`:a.dias>300?`já passou (dia ${a.data.slice(8)})`:`dia ${a.data.slice(8)}`;
+  $("anivList").innerHTML=(L.length?L.map(({c,a})=>{const env=c.anivEnv===y;
+    return`<div class="remind"><div style="min-width:0"><b>${esc(c.n)}</b><br><small>🎂 ${fmtNasc(c.nasc)} · ${quando(a)}${env?" · ✓ parabéns enviado":""}</small></div>
+    ${waNumber(c.tel)?`<a class="wa${env?" sent":""}" href="https://wa.me/${waNumber(c.tel)}?text=${encodeURIComponent(anivText(c))}" target="_blank" rel="noopener" data-anivsent="${c.id}">${WA_ICON}${env?"De novo":"Parabéns"}</a>`:`<small style="color:var(--muted)">sem WhatsApp</small>`}</div>`}).join("")
+    :`<div class="empty" style="padding:12px 8px">Nenhum aniversariante neste mês.</div>`)
+    +(semDado?`<p style="margin:8px 0 0;color:var(--muted);font-size:12px">${semDado} cliente${semDado>1?"s":""} ainda sem data de aniversário. Dá para colocar na aba Clientes, no ✎ de cada um.</p>`:"");
+}
+function renderReminders(){renderAniv();
   const L=lem(),pend=pendingReminders(),semTel=clients().filter(c=>!waNumber(c.tel)).length;
   $("remBadge").hidden=!pend.length;$("remBadge").textContent=pend.length>9?"9+":pend.length;
   const t=todayISO(),all=clients().map(c=>({c,si:stampInfo(c.id),lc:lastCut(c.id)})).filter(x=>x.lc).map(x=>Object.assign(x,{since:daysBetween(x.lc,t)}));
@@ -1405,7 +1505,7 @@ function renderClientes(){
   const list=clients().filter(c=>!q||c.n.toLowerCase().includes(q)||(c.tel||"").includes(q)).map(c=>Object.assign({si:stampInfo(c.id)},c))
     .sort((a,b)=>(b.si.ready-a.si.ready)||(b.si.cur-a.si.cur)||a.n.localeCompare(b.n));
   if(!clients().length){$("cliListView").innerHTML=`<div class="empty">Nenhum cliente cadastrado.<br>Cadastre acima ou direto na tela de lançar, digitando o nome do cliente.</div>`;return}
-  $("cliListView").innerHTML=list.length?list.map(c=>`<div class="cli"><div style="min-width:0"><button class="nm" data-opencli="${c.id}">${esc(c.n)}</button> ${c.si.ready?`<small style="color:var(--brass);font-weight:700">· grátis disponível</small>`:""}<br><small>${c.tel?esc(c.tel)+" · ":`<span style="color:var(--warn)">sem telefone</span> · `}${c.si.atend} atendimento${c.si.atend===1?"":"s"} · ${c.si.paid+c.si.prev} selo${c.si.paid+c.si.prev===1?"":"s"}${c.si.prev?" + "+c.si.prev+" antes do app":""} · ${c.si.used} grátis usados${c.si.last?" · última visita "+c.si.last.split("-").reverse().join("/"):""}</small></div>
+  $("cliListView").innerHTML=list.length?list.map(c=>`<div class="cli"><div style="min-width:0"><button class="nm" data-opencli="${c.id}">${esc(c.n)}</button> ${c.si.ready?`<small style="color:var(--brass);font-weight:700">· grátis disponível</small>`:""}<br><small>${c.nasc?"🎂 "+fmtNasc(c.nasc)+" · ":""}${c.tel?esc(c.tel)+" · ":`<span style="color:var(--warn)">sem telefone</span> · `}${c.si.atend} atendimento${c.si.atend===1?"":"s"} · ${c.si.paid+c.si.prev} selo${c.si.paid+c.si.prev===1?"":"s"}${c.si.prev?" + "+c.si.prev+" antes do app":""} · ${c.si.used} grátis usados${c.si.last?" · última visita "+c.si.last.split("-").reverse().join("/"):""}</small></div>
     <div style="display:flex;gap:2px"><button class="x" data-edcli="${c.id}" aria-label="Editar cliente" style="font-size:15px">✎</button><button class="x owner-only" data-rmcli="${c.id}" aria-label="Excluir cliente">×</button></div>
     <div style="grid-column:1/-1;display:flex;align-items:center;gap:10px">${stampsHTML(Math.min(c.si.cur,f.meta),f.meta)}<small>${Math.min(c.si.cur,f.meta)}/${f.meta}</small></div></div>`).join("")
     :`<div class="empty">Nenhum cliente encontrado.</div>`;
@@ -1471,13 +1571,13 @@ function drawAjustes(){
   draft.barbers.forEach(b=>{if(!b.id)b.id=newId("b")});
   $("barbEdit").innerHTML=draft.barbers.map((b,i)=>{const saved=(state.cfg.barbers||[]).some(x=>x.id===b.id);
     return`<div class="edit-row"><input type="text" id="bn${i}" value="${esc(b.n)}" aria-label="Nome do barbeiro" placeholder="Nome"><label style="display:flex;align-items:center;gap:4px"><input type="number" id="bp${i}" value="${b.p}" min="0" max="100" step="1" inputmode="decimal" aria-label="Porcentagem de comissão">%</label><button class="x" data-rmbarb="${i}" aria-label="Remover barbeiro" ${draft.barbers.length<2?"disabled":""}>×</button></div>
-    <div class="pinrow" id="pinrow${i}">${b.uid?`<span class="ok">✓ acesso pelo celular ativo</span>`:`<span>sem acesso pelo celular</span>`}
+    <div class="pinrow" id="pinrow${i}"><button class="avbtn" data-foto="${i}" type="button" aria-label="Trocar a foto de ${esc(b.n||"barbeiro")}" title="Trocar foto">${avHTML(b,40)}<i>📷</i></button>${b.foto?`<button class="linkbtn" data-fotorm="${i}" type="button" style="font-size:12px">remover foto</button>`:""}${b.uid?`<span class="ok">✓ acesso pelo celular ativo</span>`:`<span>sem acesso pelo celular</span>`}
     ${saved?`<button class="btn ghost" data-pinb="${b.id}" data-pini="${i}" style="min-height:30px;padding:4px 10px;font-size:12px">${b.uid?"Trocar PIN":"Criar PIN"}</button>`:`<span>· salve os ajustes para criar o PIN</span>`}</div>`}).join("");
   $("svcEdit").innerHTML=draft.services.map((s,i)=>`<div class="edit-row"><input type="text" id="sn${i}" value="${esc(s.n)}" aria-label="Nome do serviço"><input type="number" id="sv${i}" value="${s.v}" min="0" step="1" inputmode="decimal" aria-label="Preço"><button class="chip" id="sp${i}" data-svcprod="${i}" aria-pressed="${!!s.prod}" title="Produto: sem comissão e sem selo de fidelidade" style="min-height:40px;padding:4px 8px;font-size:12px">${s.prod?"Produto":"Serviço"}</button><button class="x" data-rmsvc="${i}" aria-label="Remover">×</button></div>`).join("");
   $("fixEdit").innerHTML=draft.fixed.map((f,i)=>`<div class="edit-row" style="grid-template-columns:1fr 110px 40px"><input type="text" id="fc${i}" value="${esc(f.n||f.c||"")}" placeholder="Ex.: Aluguel, Luz, Contador" maxlength="40" aria-label="Nome da despesa fixa"><input type="number" id="fv${i}" value="${f.v}" min="0" step="1" inputmode="decimal" aria-label="Valor mensal"><button class="x" data-rmfix="${i}" aria-label="Remover despesa fixa">×</button></div>`).join("");
   draft.fid=Object.assign({},DEFAULT_CFG.fid,draft.fid||{});
   draft.lembrete=Object.assign({},DEFAULT_CFG.lembrete,draft.lembrete||{});
-  $("remDias").value=draft.lembrete.dias;$("remOn").checked=!!draft.lembrete.on;$("remMsg").value=draft.lembrete.msg;$("remFree").value=draft.lembrete.livre;
+  $("remDias").value=draft.lembrete.dias;$("remOn").checked=!!draft.lembrete.on;$("remMsg").value=draft.lembrete.msg;$("remFree").value=draft.lembrete.livre;$("remAniv").value=draft.lembrete.aniv||DEFAULT_CFG.lembrete.aniv;
   $("fidMeta").value=draft.fid.meta;$("fidCom").checked=!!draft.fid.com;
   $("fidFree").innerHTML=draft.services.map(s=>`<option ${s.n===draft.fid.gratis?"selected":""}>${esc(s.n)}</option>`).join("");
   $("fidCount").innerHTML=draft.services.filter(s=>!s.prod).map(s=>`<button class="chip" data-fidc="${esc(s.n)}" aria-pressed="${draft.fid.conta.includes(s.n)}">${esc(s.n)}</button>`).join("");
@@ -1491,7 +1591,7 @@ function readDraft(){
   draft.fixed=draft.fixed.map((f,i)=>{const n=$("fc"+i).value.trim()||"Despesa fixa";return{n,c:n,v:+$("fv"+i).value||0}});
   draft.fid=Object.assign({},draft.fid,{meta:Math.max(2,Math.round(+$("fidMeta").value||10)),gratis:$("fidFree").value||draft.fid.gratis,com:$("fidCom").checked,
     conta:[...document.querySelectorAll("#fidCount .chip")].filter(c=>c.getAttribute("aria-pressed")==="true").map(c=>c.dataset.fidc)});
-  draft.lembrete={on:$("remOn").checked,dias:Math.min(120,Math.max(3,Math.round(+$("remDias").value||15))),msg:$("remMsg").value.trim()||DEFAULT_CFG.lembrete.msg,livre:$("remFree").value||DEFAULT_CFG.lembrete.livre};
+  draft.lembrete={on:$("remOn").checked,dias:Math.min(120,Math.max(3,Math.round(+$("remDias").value||15))),msg:$("remMsg").value.trim()||DEFAULT_CFG.lembrete.msg,livre:$("remFree").value||DEFAULT_CFG.lembrete.livre,aniv:$("remAniv").value.trim()||DEFAULT_CFG.lembrete.aniv};
   draft.goal=+$("cfgGoal").value||0;draft.off=$("cfgOff").value;
   oldNames.forEach((o,i)=>{const nn=draft.services[i]&&draft.services[i].n;if(!nn||nn===o)return;
     if(draft.fid.conta.includes(o)&&!draft.fid.conta.includes(nn))draft.fid.conta.push(nn);
@@ -1518,6 +1618,9 @@ document.addEventListener("click",ev=>{const r=ev.target.closest&&ev.target.clos
   const a=ev.target.closest&&ev.target.closest("a[data-sent]");if(a){const id=a.dataset.sent;setTimeout(()=>{markReminded(id);toast("Lembrete marcado como enviado.");render()},800)}});
 document.addEventListener("click",async ev=>{
   const t=ev.target.closest("button");
+  {const a=ev.target.closest&&ev.target.closest("[data-anivsent]");if(a){cliUpdate(a.dataset.anivsent,{anivEnv:todayISO().slice(0,4)});setTimeout(()=>{try{renderAniv()}catch(e){}},300)}}
+  if(t&&t.dataset.foto){state.fotoIdx=+t.dataset.foto;$("fotoIn").value="";$("fotoIn").click();return}
+  if(t&&t.dataset.fotorm){saveFoto(+t.dataset.fotorm,"");return}
   if(t&&t.dataset.ckpi){openKpiList(t.dataset.ckpi);return}
   if(t&&t.id==="freeTicker"){openKpiList("gratis");return}
   if(t&&t.dataset.kopen){openClient(t.dataset.kopen);return}
@@ -1553,11 +1656,13 @@ document.addEventListener("click",async ev=>{
   if(t.dataset.edcli){const c=clients().find(x=>x.id===t.dataset.edcli),box=t.closest(".cli");if(!c||box.querySelector(".edform"))return;
     const d=document.createElement("div");d.className="edform form";d.style.gridColumn="1/-1";d.style.marginTop="6px";
     d.innerHTML=`<label>Nome<input type="text" id="ed_n" value="${esc(c.n)}"></label><label>WhatsApp<input type="text" id="ed_t" inputmode="tel" value="${esc(c.tel||"")}" placeholder="(61) 9…"></label>
-      <label class="full">Cortes antes do app (selos que ele já tinha)<input type="number" id="ed_a" min="0" max="99" step="1" inputmode="numeric" value="${+(c.ant||0)}"></label>
+      <label>Aniversário (dia/mês)<input type="text" id="ed_b" inputmode="numeric" maxlength="5" placeholder="dd/mm" data-ddmm value="${c.nasc?fmtNasc(c.nasc):""}"></label>
+      <label>Cortes antes do app<input type="number" id="ed_a" min="0" max="99" step="1" inputmode="numeric" value="${+(c.ant||0)}"></label>
       <button class="btn primary" data-savecli="${c.id}">Salvar</button><button class="btn ghost" data-nodel>Cancelar</button>`;box.appendChild(d);$("ed_t").focus();return}
   if(t.dataset.savecli){const n=$("ed_n").value.trim();if(!n){toast("O nome não pode ficar vazio.");return}
     const id=t.dataset.savecli,old=clients().find(x=>x.id===id);
-    cliUpdate(id,{n,tel:$("ed_t").value.trim(),ant:Math.max(0,Math.round(+$("ed_a").value||0))});
+    const nb=parseNasc($("ed_b").value);if($("ed_b").value.trim()&&!nb){toast("Aniversário inválido. Use dia/mês, ex.: 25/03.");return}
+    cliUpdate(id,{n,tel:$("ed_t").value.trim(),ant:Math.max(0,Math.round(+$("ed_a").value||0)),nasc:nb||""});
     if(old&&old.n!==n&&ME.role==="owner"){fs.collection("lancamentos").where("cliente","==",id).get().then(snap=>{const b=fs.batch();snap.docs.forEach(d=>b.update(d.ref,{clienteNome:n}));return b.commit()}).catch(()=>{})}
     toast("Cliente atualizado.");render();return}
   if(t.dataset.kper){state.kp.per=t.dataset.kper;state.kp.open=null;renderKP();return}
@@ -1604,10 +1709,17 @@ document.addEventListener("pointerdown",e=>{if(!e.target.closest("#cliSug")&&e.t
 $("cliSearch").oninput=renderClientes;
 $("ncAdd").onclick=()=>{const n=$("ncName").value.trim();if(!n){toast("Digite o nome do cliente.");return}
   if(clients().some(c=>c.n.toLowerCase()===n.toLowerCase())){toast("Já existe um cliente com esse nome.");return}
-  cliAdd({n,tel:$("ncTel").value.trim(),ant:Math.max(0,Math.round(+$("ncAnt").value||0))});$("ncName").value="";$("ncTel").value="";$("ncAnt").value="";toast("Cliente "+n+" cadastrado.");render()};
+  const nasc=parseNasc($("ncNasc").value);if($("ncNasc").value.trim()&&!nasc){toast("Aniversário inválido. Use dia/mês, ex.: 25/03.");return}
+  cliAdd({n,tel:$("ncTel").value.trim(),ant:Math.max(0,Math.round(+$("ncAnt").value||0)),nasc});$("ncName").value="";$("ncTel").value="";$("ncAnt").value="";$("ncNasc").value="";toast("Cliente "+n+" cadastrado.");render()};
 $("barbAdd").onclick=()=>{readDraft();draft.barbers.push({id:newId("b"),n:"",p:40});drawAjustes();$("bn"+(draft.barbers.length-1)).focus()};
 $("svcAdd").onclick=()=>{readDraft();draft.services.push({n:"",v:0});drawAjustes();$("sn"+(draft.services.length-1)).focus()};
 $("discVal").addEventListener("input",()=>renderDisc());
+async function saveFoto(i,url){readDraft();const b=draft.barbers[i];if(!b)return;b.foto=url;$("cfgMsg").textContent=url?"Salvando a foto…":"Removendo a foto…";
+  try{await store.saveCfg(draft);state.cfg=Object.assign({},DEFAULT_CFG,JSON.parse(JSON.stringify(draft)));cfgShownFrom=null;drawAjustes();$("cfgMsg").textContent="";toast(url?"Foto de "+b.n+" salva.":"Foto removida.");render()}
+  catch(e){$("cfgMsg").textContent="Não foi possível salvar a foto: "+errMsg(e)}}
+$("fotoIn").onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f||state.fotoIdx==null)return;
+  try{const url=await fotoResize(f);await saveFoto(state.fotoIdx,url)}catch(err){toast("Não consegui usar essa imagem. Tente outra foto.")}};
+document.addEventListener("input",e=>{const el=e.target;if(!el||!el.matches||!el.matches("[data-ddmm]"))return;let v=el.value.replace(/\D/g,"").slice(0,4);if(v.length>2)v=v.slice(0,2)+"/"+v.slice(2);if(el.value!==v)el.value=v});
 $("fixAdd").onclick=()=>{readDraft();draft.fixed.push({n:"",c:"",v:0});drawAjustes();const k=draft.fixed.length-1;$("fc"+k).value="";$("fc"+k).focus()};
 $("cfgSave").onclick=async()=>{readDraft();$("cfgMsg").textContent="Salvando…";try{await store.saveCfg(draft);state.cfg=Object.assign({},DEFAULT_CFG,JSON.parse(JSON.stringify(draft)));cfgShownFrom=null;$("cfgMsg").textContent="Ajustes salvos.";render()}catch(e){$("cfgMsg").textContent="Não foi possível salvar: "+errMsg(e)}};
 
