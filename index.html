@@ -875,10 +875,34 @@ function subscribeMonth(){ensureMonth(state.month);ensureMonth(todayISO().slice(
 function startData(){
   subs.push(fs.doc("config/geral").onSnapshot(d=>{MEM.cfgExists=d.exists;state.cfg=Object.assign({},DEFAULT_CFG,d.exists?d.data():{});
     if(ME.role==="barber"){const i=barbers().findIndex(b=>b.id===ME.bid);if(i>=0){state.barb=i;ME.name=barbers()[i].n;$("whoName").textContent=ME.name}}
+    if(ME.role==="owner"&&d.exists&&!state.cfg.migCombo1&&!fixCombosOnce.ran){fixCombosOnce.ran=true;setTimeout(fixCombosOnce,2500)}
     refresh()},err=>console.warn(err)));
   subs.push(fs.collection("clientes").onSnapshot(snap=>{MEM.clients=snap.docs.map(d=>Object.assign({id:d.id},d.data()));refresh()},err=>console.warn(err)));
   subscribeMonth();
 }
+/* correção única: combos antigos que contaram mais de 1 visita/selo no cartão fidelidade */
+async function fixCombosOnce(){try{
+  const snap=await fs.collection("lancamentos").where("tipo","in",["in","brinde"]).get();
+  const by={};snap.docs.forEach(d=>{const e=Object.assign({id:d.id},d.data());if(!e.cliente||!e.data)return;(by[e.cliente+"|"+e.data]=by[e.cliente+"|"+e.data]||[]).push(e)});
+  const fixes=[],cdelta={};let combos=0;
+  Object.values(by).forEach(g=>{if(g.length<2)return;g.sort((a,b)=>(a.criado||0)-(b.criado||0));
+    const clusters=[];let cur=[g[0]];for(let i=1;i<g.length;i++){if((g[i].criado||0)-(g[i-1].criado||0)<4000)cur.push(g[i]);else{clusters.push(cur);cur=[g[i]]}}clusters.push(cur);
+    clusters.forEach(cl=>{const sv=cl.filter(e=>e.tipo==="in"&&e.categoria==="Serviço"&&!e.semSelo);const br=cl.find(e=>e.tipo==="brinde");
+      if(sv.length+(br?1:0)<2)return;let visitDone=!!br,stampDone=!!br,changed=false;
+      sv.forEach(e=>{const up={};
+        if(!e.combo2){if(visitDone){up.combo2=true;(cdelta[e.cliente]=cdelta[e.cliente]||{a:0,s:0}).a--}else visitDone=true}
+        if(e.selo){if(stampDone){up.selo=false;up.semCartao=true;(cdelta[e.cliente]=cdelta[e.cliente]||{a:0,s:0}).s--}else stampDone=true}
+        if(Object.keys(up).length){fixes.push([e.id,up]);changed=true}});
+      if(changed)combos++})});
+  if(fixes.length){let b=fs.batch(),n=0;const flush=async()=>{if(n){await b.commit();b=fs.batch();n=0}};
+    for(const [id,up] of fixes){b.update(fs.doc("lancamentos/"+id),up);if(++n>=400)await flush()}
+    for(const cid of Object.keys(cdelta)){const d=cdelta[cid],up={};if(d.a)up.atend=FV.increment(d.a);if(d.s)up.selos=FV.increment(d.s);
+      if(Object.keys(up).length&&cliById(cid)){b.update(fs.doc("clientes/"+cid),up);if(++n>=400)await flush()}}
+    await flush();
+    MEM.entries.forEach((e,id)=>{const f=fixes.find(x=>x[0]===id);if(f)Object.assign(e,f[1])})}
+  await fs.doc("config/geral").set({migCombo1:true},{merge:true});
+  if(combos)toast(`Cartão fidelidade corrigido: ${combos} combo${combos>1?"s":""} contava${combos>1?"m":""} em dobro.`);
+}catch(e){console.warn("fixCombosOnce",e);fixCombosOnce.ran=false}}
 function stopData(){subs.concat(monthSubs).forEach(u=>{try{u()}catch(e){}});subs=[];monthSubs=[];MEM.entries.clear();MEM.months={};MEM.clients=[];MEM.hist={};state.entries=[]}
 function cliById(id){return MEM.clients.find(c=>c.id===id)||null}
 function clients(){return MEM.clients}
@@ -890,7 +914,7 @@ function renderDisc(){const d=discOn();document.querySelectorAll("#discIn [data-
   document.querySelectorAll("#svcGrid .svc").forEach(b=>{const s=state.cfg.services[+b.dataset.svc];if(!s)return;const el=b.querySelector("b.num");const a=state.multi?0:discFor(+s.v);
     el.innerHTML=a>0?`<s class="was">${brl(s.v)}</s>${brl(s.v-a)}`:brl(s.v)});
   if(state.multi)renderCart()}
-function lancaItem(s,c,useFree,dAmt){
+function lancaItem(s,c,useFree,dAmt,extra){
   dAmt=Math.max(0,Math.min(+dAmt||0,+s.v||0));
   const dx=e=>{if(dAmt>0){e.valorCheio=+s.v;e.desconto=dAmt;e.valor=Math.round((+s.v-dAmt)*100)/100}return e};
   if(s.prod){const e=dx({tipo:"in",categoria:"Produto vendido",descricao:s.n,valor:+s.v,pagamento:state.pay});const b=barbers()[state.barb]||barbers()[0];e.barbeiro=b.n;if(c){e.cliente=c.id;e.clienteNome=c.n}addEntry(e);return}
@@ -899,7 +923,9 @@ function lancaItem(s,c,useFree,dAmt){
     const diff=Math.round((+s.v-(+fs.v))*100)/100;
     if(s.n!==fs.n&&diff>0){const pe=comEntry({tipo:"in",categoria:"Serviço",descricao:s.n+" (com "+fs.n.toLowerCase()+" grátis)",valor:diff,pagamento:state.pay});pe.cliente=c.id;pe.clienteNome=c.n;pe.semSelo=true;setTimeout(()=>addEntry(pe),50)}
     return}
-  const e=comEntry(dx({tipo:"in",categoria:"Serviço",descricao:s.n,valor:+s.v,pagamento:state.pay}));if(c){e.cliente=c.id;e.clienteNome=c.n}addEntry(e);
+  const e=comEntry(dx({tipo:"in",categoria:"Serviço",descricao:s.n,valor:+s.v,pagamento:state.pay}));if(c){e.cliente=c.id;e.clienteNome=c.n}
+  if(extra&&c){if(extra.visita)e.combo2=true;if(extra.selo)e.semCartao=true}
+  addEntry(e);
 }
 function cartItems(){const sv=state.cfg.services,out=[];Object.keys(state.cart).forEach(k=>{const s=sv[+k];if(s)for(let n=0;n<state.cart[k];n++)out.push(s)});return out.sort((a,b)=>(a.prod?1:0)-(b.prod?1:0))}
 function renderCart(){const box=$("cartBar");if(!box)return;const it=cartItems();
@@ -915,11 +941,16 @@ async function lancarCarrinho(){const it=cartItems();if(!it.length)return;
   if(d&&d.t==="R$"&&base>0){const idx=it.map((s,i)=>i).filter(i=>i!==free1&&(+it[i].v||0)>0);idx.forEach((i,k)=>{const a=k===idx.length-1?Math.round(left*100)/100:Math.round(Math.min(d.v,base)*(+it[i].v)/base*100)/100;amts[i]=Math.min(a,+it[i].v);left-=amts[i]})}
   const dTot=amts.reduce((a,b)=>a+b,0);
   const tot=it.reduce((x,s,i)=>x+(i===free1?0:(+s.v||0)),0)-dTot;
-  for(let i=0;i<it.length;i++){lancaItem(it[i],c,i===free1,amts[i]);await new Promise(r=>setTimeout(r,80))}
+  // combo = 1 visita e no máximo 1 selo no cartão fidelidade
+  const f=fid(),conta=contaEff().concat(f.conta),svIdx=it.map((s,i)=>i).filter(i=>!it[i].prod);
+  const visitIdx=free1>=0?free1:(svIdx.length?svIdx[0]:-1);
+  const stampIdx=free1>=0?-1:svIdx.find(i=>conta.includes(it[i].n));
+  for(let i=0;i<it.length;i++){const ex=(!it[i].prod&&i!==free1)?{visita:i!==visitIdx,selo:i!==stampIdx}:null;
+    lancaItem(it[i],c,i===free1,amts[i],ex);await new Promise(r=>setTimeout(r,80))}
   discReset();
   state.cart={};renderLancar();setTimeout(()=>toast(`Lançado: ${it.length} ${it.length>1?"itens":"item"} · ${brl(tot)}${c?" · "+c.n:""}`),150)}
-function isSeloEntry(e){const f=fid();return e.tipo==="in"&&e.categoria==="Serviço"&&!e.semSelo&&(contaEff().includes(e.descricao)||f.conta.includes(e.descricao))}
-function clientDelta(e,sign){const at=isAtend(e)?1:0,se=e.selo?1:0,us=e.tipo==="brinde"?1:0,up={};
+function isSeloEntry(e){const f=fid();return e.tipo==="in"&&e.categoria==="Serviço"&&!e.semSelo&&!e.semCartao&&(contaEff().includes(e.descricao)||f.conta.includes(e.descricao))}
+function clientDelta(e,sign){const at=isAtend(e)&&!e.combo2?1:0,se=e.selo?1:0,us=e.tipo==="brinde"?1:0,up={};
   if(at)up.atend=FV.increment(sign*at);if(se)up.selos=FV.increment(sign*se);if(us)up.usados=FV.increment(sign*us);
   if(sign>0){const c=cliById(e.cliente);if(!c||!c.ult||e.data>c.ult)up.ult=e.data;if(at&&(!c||!c.ultCorte||e.data>c.ultCorte))up.ultCorte=e.data}
   return Object.keys(up).length?up:null}
@@ -1099,13 +1130,13 @@ async function importData(d,msgEl){
   const ops=[];ops.push(["set","config/geral",base]);
   const cnt={};
   ents.forEach(e=>{const x=Object.assign({},e);delete x.id;
-    if(x.tipo==="in"&&x.categoria==="Serviço"&&!x.semSelo&&(ce.includes(x.descricao)||f.conta.includes(x.descricao)))x.selo=true;
+    if(x.tipo==="in"&&x.categoria==="Serviço"&&!x.semSelo&&!x.semCartao&&(ce.includes(x.descricao)||f.conta.includes(x.descricao)))x.selo=true;
     const bid=bidOf(x.barbeiro);if(bid)x.bid=bid;x.autor=ME.uid;x.importado=true;
     x.criadoTs=firebase.firestore.Timestamp.fromMillis(x.criado||Date.parse(x.data+"T12:00:00"));
     Object.keys(x).forEach(k=>x[k]===undefined&&delete x[k]);
     ops.push(["set","lancamentos/"+e.id,x]);
     if(x.cliente){const c=cnt[x.cliente]=cnt[x.cliente]||{atend:0,selos:0,usados:0,ult:null,ultCorte:null};
-      const at=(x.tipo==="in"&&x.categoria==="Serviço"&&!x.semSelo)||x.tipo==="brinde";
+      const at=(x.tipo==="in"&&x.categoria==="Serviço"&&!x.semSelo&&!x.combo2)||x.tipo==="brinde";
       if(at){c.atend++;if(!c.ultCorte||x.data>c.ultCorte)c.ultCorte=x.data}if(x.selo)c.selos++;if(x.tipo==="brinde")c.usados++;if(!c.ult||x.data>c.ult)c.ult=x.data}});
   cls.forEach(c=>{const k=cnt[c.id]||{atend:0,selos:0,usados:0,ult:null,ultCorte:null};
     const doc={n:c.n,tel:c.tel||"",ant:Math.max(0,Math.round(+c.ant||0)),atend:k.atend,selos:k.selos,usados:k.usados};
