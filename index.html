@@ -839,7 +839,7 @@ const DEFAULT_CFG={
   fixed:[{n:"Aluguel",c:"Aluguel",v:0},{n:"Energia",c:"Energia",v:0},{n:"Internet",c:"Internet/telefone",v:0}],
   goal:0, off:"0",
   fid:{meta:10,gratis:"Corte",conta:["Corte","Corte + barba"],com:true},
-  taxas:{debito:1.47,credito:3.57,desde:"2026-12-14"},
+  taxas:{debito:1.47,credito:3.57,desde:"2026-12-01"},
   lembrete:{aniv:"Parabéns, {nome}! 🎉 A Sholla Barbearia te deseja um feliz aniversário, muita saúde e sucesso!\n\nPra comemorar, seu corte essa semana sai com 20% de desconto 💈 É só chamar aqui que a gente separa um horário.",on:true,dias:15,msg:"Fala, {nome}! Tudo certo? Já faz {dias} dias do seu último corte aqui na Sholla Barbearia 💈\n\nBora deixar o visual em dia? Me responde aqui que eu separo um horário pra você.\n\nSeu cartão fidelidade está com {selos} selos, faltam {faltam} pro corte grátis!",livre:"Fala, {nome}! Tudo certo? Aqui é da Sholla Barbearia 💈 "}
 };
 const brl=v=>(v<0?"−":"")+"R$ "+Math.abs(v).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -1253,7 +1253,8 @@ function heroChartSVG(all,mi){
   return`<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="Lucro acumulado no mês"><path d="M${pts.join(" L")} L${sx(last).toFixed(1)} ${H} L${sx(0).toFixed(1)} ${H} Z" fill="var(--accent)" fill-opacity="0.12"/><path d="M${pts.join(" L")}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${sx(last).toFixed(1)}" cy="${sy(acc[last]).toFixed(1)}" r="4.5" fill="var(--accent)"/></svg>
   <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted)"><span>dia 1</span><span>${mi.elapsed&&mi.elapsed<mi.days?"hoje · dia "+mi.elapsed:"dia "+mi.days}</span></div>`}
 let _rsz=0;window.addEventListener("resize",()=>{clearTimeout(_rsz);_rsz=setTimeout(()=>{try{if(state.view==="mes")render()}catch(e){}},200)});
-function renderTaxKpi(all){const T=Object.assign({},DEFAULT_CFG.taxas,state.cfg.taxas||{}),ini=T.desde||"2026-12-14";
+function taxCfg(src){const T=Object.assign({},DEFAULT_CFG.taxas,src||{});if(!T.desde||T.desde==="2026-12-14")T.desde="2026-12-01";return T}
+function renderTaxKpi(all){const T=taxCfg(state.cfg.taxas),ini=T.desde;
   const rows=[["Débito",+T.debito||0],["Crédito",+T.credito||0]].map(([p,tx])=>{const es=all.filter(e=>e.tipo==="in"&&e.pagamento===p&&e.data>=ini),v=es.reduce((a,e)=>a+e.valor,0);return{p,tx,n:es.length,v,taxa:Math.round(v*tx)/100}});
   const tot=rows.reduce((a,x)=>a+x.taxa,0),vol=rows.reduce((a,x)=>a+x.v,0);
   const [y,m]=state.month.split("-"),antes=state.month<ini.slice(0,7);
@@ -1627,7 +1628,7 @@ function drawAjustes(){
     <div class="pinrow" id="pinrow${i}"><button class="avbtn" data-foto="${i}" type="button" aria-label="Trocar a foto de ${esc(b.n||"barbeiro")}" title="Trocar foto">${avHTML(b,40)}<i>📷</i></button>${b.foto?`<button class="linkbtn" data-fotorm="${i}" type="button" style="font-size:12px">remover foto</button>`:""}${b.uid?`<span class="ok">✓ acesso pelo celular ativo</span>`:`<span>sem acesso pelo celular</span>`}
     ${saved?`<button class="btn ghost" data-pinb="${b.id}" data-pini="${i}" style="min-height:30px;padding:4px 10px;font-size:12px">${b.uid?"Trocar PIN":"Criar PIN"}</button>`:`<span>· salve os ajustes para criar o PIN</span>`}</div>`}).join("");
   $("svcEdit").innerHTML=draft.services.map((s,i)=>`<div class="edit-row"><input type="text" id="sn${i}" value="${esc(s.n)}" aria-label="Nome do serviço"><input type="number" id="sv${i}" value="${s.v}" min="0" step="1" inputmode="decimal" aria-label="Preço"><button class="chip" id="sp${i}" data-svcprod="${i}" aria-pressed="${!!s.prod}" title="Produto: sem comissão e sem selo de fidelidade" style="min-height:40px;padding:4px 8px;font-size:12px">${s.prod?"Produto":"Serviço"}</button><button class="x" data-rmsvc="${i}" aria-label="Remover">×</button></div>`).join("");
-  {const T=Object.assign({},DEFAULT_CFG.taxas,draft.taxas||{});$("txDeb").value=T.debito;$("txCred").value=T.credito;$("txDesde").value=T.desde}
+  {const T=taxCfg(draft.taxas);$("txDeb").value=T.debito;$("txCred").value=T.credito;$("txDesde").value=T.desde}
   $("fixEdit").innerHTML=draft.fixed.map((f,i)=>`<div class="edit-row" style="grid-template-columns:1fr 110px 40px"><input type="text" id="fc${i}" value="${esc(f.n||f.c||"")}" placeholder="Ex.: Aluguel, Luz, Contador" maxlength="40" aria-label="Nome da despesa fixa"><input type="number" id="fv${i}" value="${f.v}" min="0" step="1" inputmode="decimal" aria-label="Valor mensal"><button class="x" data-rmfix="${i}" aria-label="Remover despesa fixa">×</button></div>`).join("");
   draft.fid=Object.assign({},DEFAULT_CFG.fid,draft.fid||{});
   draft.lembrete=Object.assign({},DEFAULT_CFG.lembrete,draft.lembrete||{});
