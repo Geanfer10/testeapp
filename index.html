@@ -539,6 +539,11 @@ nav.tabs .nb{position:absolute;top:6px;left:calc(50% + 7px);width:9px;height:9px
       <div id="projBox"></div>
     </div>
 
+    <div class="card" id="taxCard">
+      <h3>Taxas da maquininha</h3>
+      <div id="taxBox"></div>
+    </div>
+
     <div class="card" id="fixCard">
       <h3>Despesas fixas do mês</h3>
       <div id="fixBox"></div>
@@ -720,6 +725,15 @@ nav.tabs .nb{position:absolute;top:6px;left:calc(50% + 7px);width:9px;height:9px
       <button class="btn ghost" id="fixAdd" style="margin-top:8px">+ Adicionar despesa fixa</button>
     </div>
     <div class="card">
+      <h2 style="margin-bottom:4px">Taxas da maquininha</h2>
+      <p style="margin:0 0 10px;color:var(--muted);font-size:13px">Só para mostrar na aba Mês quanto a máquina cobra das vendas no cartão. Não muda os valores lançados.</p>
+      <div class="form">
+        <label>Débito (%)<input type="number" id="txDeb" min="0" max="20" step="0.01" inputmode="decimal"></label>
+        <label>Crédito (%)<input type="number" id="txCred" min="0" max="20" step="0.01" inputmode="decimal"></label>
+        <label class="full">Contar a partir de<input type="date" id="txDesde"></label>
+      </div>
+    </div>
+    <div class="card">
       <h2 style="margin-bottom:4px">Barbeiros e comissão</h2>
       <p style="margin:0 0 10px;color:var(--muted);font-size:13px">Coloque a % que cada um recebe por serviço. O dono fica com 0%. A comissão vale para cortes, barba e demais serviços; produtos vendidos não entram. Gorjeta lançada em "Outro valor" é 100% do barbeiro selecionado e não entra no faturamento da casa. Para o barbeiro lançar pelo celular, salve os ajustes e toque em <b>Criar PIN</b> ao lado do nome.</p>
       <div id="barbEdit"></div>
@@ -825,6 +839,7 @@ const DEFAULT_CFG={
   fixed:[{n:"Aluguel",c:"Aluguel",v:0},{n:"Energia",c:"Energia",v:0},{n:"Internet",c:"Internet/telefone",v:0}],
   goal:0, off:"0",
   fid:{meta:10,gratis:"Corte",conta:["Corte","Corte + barba"],com:true},
+  taxas:{debito:1.47,credito:3.57,desde:"2026-12-14"},
   lembrete:{aniv:"Parabéns, {nome}! 🎉 A Sholla Barbearia te deseja um feliz aniversário, muita saúde e sucesso!\n\nPra comemorar, seu corte essa semana sai com 20% de desconto 💈 É só chamar aqui que a gente separa um horário.",on:true,dias:15,msg:"Fala, {nome}! Tudo certo? Já faz {dias} dias do seu último corte aqui na Sholla Barbearia 💈\n\nBora deixar o visual em dia? Me responde aqui que eu separo um horário pra você.\n\nSeu cartão fidelidade está com {selos} selos, faltam {faltam} pro corte grátis!",livre:"Fala, {nome}! Tudo certo? Aqui é da Sholla Barbearia 💈 "}
 };
 const brl=v=>(v<0?"−":"")+"R$ "+Math.abs(v).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -1238,6 +1253,13 @@ function heroChartSVG(all,mi){
   return`<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="Lucro acumulado no mês"><path d="M${pts.join(" L")} L${sx(last).toFixed(1)} ${H} L${sx(0).toFixed(1)} ${H} Z" fill="var(--accent)" fill-opacity="0.12"/><path d="M${pts.join(" L")}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${sx(last).toFixed(1)}" cy="${sy(acc[last]).toFixed(1)}" r="4.5" fill="var(--accent)"/></svg>
   <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted)"><span>dia 1</span><span>${mi.elapsed&&mi.elapsed<mi.days?"hoje · dia "+mi.elapsed:"dia "+mi.days}</span></div>`}
 let _rsz=0;window.addEventListener("resize",()=>{clearTimeout(_rsz);_rsz=setTimeout(()=>{try{if(state.view==="mes")render()}catch(e){}},200)});
+function renderTaxKpi(all){const T=Object.assign({},DEFAULT_CFG.taxas,state.cfg.taxas||{}),ini=T.desde||"2026-12-14";
+  const rows=[["Débito",+T.debito||0],["Crédito",+T.credito||0]].map(([p,tx])=>{const es=all.filter(e=>e.tipo==="in"&&e.pagamento===p&&e.data>=ini),v=es.reduce((a,e)=>a+e.valor,0);return{p,tx,n:es.length,v,taxa:Math.round(v*tx)/100}});
+  const tot=rows.reduce((a,x)=>a+x.taxa,0),vol=rows.reduce((a,x)=>a+x.v,0);
+  const [y,m]=state.month.split("-"),antes=state.month<ini.slice(0,7);
+  $("taxBox").innerHTML=antes?`<div class="empty" style="padding:8px">A contagem das taxas começa em ${ini.split("-").reverse().join("/")}.</div>`:`<div class="fx-top"><div><small>Passou no cartão</small><b class="num">${brl(vol)}</b></div><div><small>Taxa da máquina</small><b class="num neg">${brl(tot)}</b></div><div><small>Cai na conta</small><b class="num pos">${brl(vol-tot)}</b></div></div>
+   ${rows.map(x=>`<div class="kv"><span style="color:var(--fg)">${x.p} <small style="color:var(--muted)">· ${String(x.tx).replace(".",",")}% · ${x.n} lançamento${x.n===1?"":"s"}</small></span><span class="num">${brl(x.v)} <small style="color:var(--out)">− ${brl(x.taxa)}</small></span></div>`).join("")}
+   <p style="margin:8px 0 0;color:var(--muted);font-size:12px">Só informativo: os valores do app continuam cheios (sem tirar a taxa). Conta a partir de ${ini.split("-").reverse().join("/")}${state.month===ini.slice(0,7)?"":""}. As taxas ficam em Ajustes.</p>`}
 function renderFixKpi(all){
   const fx=(state.cfg.fixed||[]).filter(f=>(f.n||f.c));
   if(!fx.length){$("fixBox").innerHTML=`<div class="empty" style="padding:8px">Nenhuma despesa fixa cadastrada. Cadastre em <b>Ajustes → Despesas fixas do mês</b>.</div>`;return}
@@ -1255,7 +1277,7 @@ function renderMes(){
   $("mProfit").textContent=brl(s.b);
   $("mIn").textContent=brl(s.i);$("mOut").textContent=brl(s.o);
   $("heroChart").innerHTML=heroChartSVG(all,mi);
-  renderFixKpi(all);
+  renderFixKpi(all);renderTaxKpi(all);
   // projeção
   const fixedTotal=cfg.fixed.reduce((a,f)=>a+(+f.v||0),0);
   const outByCat={};all.filter(e=>e.tipo==="out").forEach(e=>outByCat[e.categoria]=(outByCat[e.categoria]||0)+e.valor);
@@ -1605,6 +1627,7 @@ function drawAjustes(){
     <div class="pinrow" id="pinrow${i}"><button class="avbtn" data-foto="${i}" type="button" aria-label="Trocar a foto de ${esc(b.n||"barbeiro")}" title="Trocar foto">${avHTML(b,40)}<i>📷</i></button>${b.foto?`<button class="linkbtn" data-fotorm="${i}" type="button" style="font-size:12px">remover foto</button>`:""}${b.uid?`<span class="ok">✓ acesso pelo celular ativo</span>`:`<span>sem acesso pelo celular</span>`}
     ${saved?`<button class="btn ghost" data-pinb="${b.id}" data-pini="${i}" style="min-height:30px;padding:4px 10px;font-size:12px">${b.uid?"Trocar PIN":"Criar PIN"}</button>`:`<span>· salve os ajustes para criar o PIN</span>`}</div>`}).join("");
   $("svcEdit").innerHTML=draft.services.map((s,i)=>`<div class="edit-row"><input type="text" id="sn${i}" value="${esc(s.n)}" aria-label="Nome do serviço"><input type="number" id="sv${i}" value="${s.v}" min="0" step="1" inputmode="decimal" aria-label="Preço"><button class="chip" id="sp${i}" data-svcprod="${i}" aria-pressed="${!!s.prod}" title="Produto: sem comissão e sem selo de fidelidade" style="min-height:40px;padding:4px 8px;font-size:12px">${s.prod?"Produto":"Serviço"}</button><button class="x" data-rmsvc="${i}" aria-label="Remover">×</button></div>`).join("");
+  {const T=Object.assign({},DEFAULT_CFG.taxas,draft.taxas||{});$("txDeb").value=T.debito;$("txCred").value=T.credito;$("txDesde").value=T.desde}
   $("fixEdit").innerHTML=draft.fixed.map((f,i)=>`<div class="edit-row" style="grid-template-columns:1fr 110px 40px"><input type="text" id="fc${i}" value="${esc(f.n||f.c||"")}" placeholder="Ex.: Aluguel, Luz, Contador" maxlength="40" aria-label="Nome da despesa fixa"><input type="number" id="fv${i}" value="${f.v}" min="0" step="1" inputmode="decimal" aria-label="Valor mensal"><button class="x" data-rmfix="${i}" aria-label="Remover despesa fixa">×</button></div>`).join("");
   draft.fid=Object.assign({},DEFAULT_CFG.fid,draft.fid||{});
   draft.lembrete=Object.assign({},DEFAULT_CFG.lembrete,draft.lembrete||{});
@@ -1619,6 +1642,7 @@ function readDraft(){
   draft.barbers=draft.barbers.map((b,i)=>Object.assign({},b,{n:$("bn"+i).value.trim()||"Barbeiro "+(i+1),p:Math.min(100,Math.max(0,+$("bp"+i).value||0))}));
   const oldNames=draft.services.map(x=>x.n);
   draft.services=draft.services.map((s,i)=>{const o={n:$("sn"+i).value.trim()||"Serviço",v:+$("sv"+i).value||0};if($("sp"+i)&&$("sp"+i).getAttribute("aria-pressed")==="true")o.prod=true;return o});
+  draft.taxas={debito:Math.max(0,+$("txDeb").value||0),credito:Math.max(0,+$("txCred").value||0),desde:$("txDesde").value||DEFAULT_CFG.taxas.desde};
   draft.fixed=draft.fixed.map((f,i)=>{const n=$("fc"+i).value.trim()||"Despesa fixa";return{n,c:n,v:+$("fv"+i).value||0}});
   draft.fid=Object.assign({},draft.fid,{meta:Math.max(2,Math.round(+$("fidMeta").value||10)),gratis:$("fidFree").value||draft.fid.gratis,com:$("fidCom").checked,
     conta:[...document.querySelectorAll("#fidCount .chip")].filter(c=>c.getAttribute("aria-pressed")==="true").map(c=>c.dataset.fidc)});
