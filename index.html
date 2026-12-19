@@ -403,6 +403,53 @@ nav.tabs .nb{position:absolute;top:6px;left:calc(50% + 7px);width:9px;height:9px
 .wip-plan small{font-size:10px;font-weight:800;letter-spacing:.14em}.wip-plan b{font-family:var(--f-display);font-size:26px;letter-spacing:.02em}
 .wip-plan .num{font-size:24px;font-weight:600}.wip-plan em{font-style:normal;font-weight:700;margin-left:4px}.wip-plan p{margin:4px 0 0;font-size:13px;font-weight:600}
 .wip-done{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;font-size:14px}
+.fila summary{list-style:none;display:flex;align-items:center;gap:10px;cursor:pointer}
+.fila summary::-webkit-details-marker{display:none}
+.fl-h{font-family:var(--f-display);font-size:20px;letter-spacing:.06em}
+.fl-n{color:var(--accent);font-weight:700;font-size:13px}
+.fl-tv{margin-left:auto;min-height:38px!important;padding:6px 12px!important;font-size:13px}
+.fl-add{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 6px}
+.fl-add #flNome,.fl-add #flAdd{grid-column:1/-1}
+.fl-sub{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:12px 0 2px}
+.fl-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.fl-row.at{border-top:0}
+.fl-pos{font-family:var(--f-display);font-size:24px;width:34px;text-align:center;color:var(--accent);flex:none}
+.fl-i{flex:1;min-width:0}.fl-i b{display:block;font-size:15px}.fl-i small{display:block;color:var(--muted);font-size:12px}
+.fl-b{min-height:38px!important;padding:6px 12px!important;font-size:13px;flex:none}
+.tvwrap{position:fixed;inset:0;z-index:100;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.tvwrap[hidden]{display:none}
+.tv-x{position:fixed;top:12px;right:12px;z-index:101;background:rgba(40,40,40,.8);color:#ddd;border:1px solid #444;border-radius:10px;padding:8px 12px;font:700 13px var(--f-body);cursor:pointer;opacity:.25}
+.tv-x:hover{opacity:1}
+.tv{flex:none;width:1920px;height:1080px;transform-origin:center;background:radial-gradient(1200px 700px at 80% -10%,rgba(212,166,74,.10),transparent 60%),#141311;color:#F2EEE6;display:grid;grid-template-rows:auto 1fr auto;padding:44px 56px 0;gap:30px;font-family:var(--f-body);--muted:#A39B8E;--accent:#D4A64A;--in:#5BC48E}
+.tv-h{display:flex;align-items:center;gap:22px}.tv-h img{width:92px;height:92px;border-radius:50%}
+.tv-brand small{display:block;font-size:18px;letter-spacing:.3em;color:var(--muted);font-weight:700}.tv-brand b{display:block;font-family:var(--f-display);font-size:64px;line-height:.95;letter-spacing:.03em}
+.tv-clock{margin-left:auto;text-align:right}.tv-clock b{display:block;font-family:var(--f-num);font-size:64px;font-weight:600;line-height:1}.tv-clock small{font-size:20px;color:var(--muted);text-transform:capitalize}
+.tv-main{display:grid;grid-template-columns:1.15fr 1fr;gap:36px;min-height:0}
+.tv-sec{font-family:var(--f-display);font-size:40px;letter-spacing:.08em;margin:0 0 18px;display:flex;align-items:center;gap:14px}
+.tv-sec em{font-style:normal;font-family:var(--f-body);font-size:22px;letter-spacing:0;color:var(--muted);font-weight:600;margin-left:auto}
+.tv-dot{width:16px;height:16px;border-radius:50%;background:var(--in);animation:tkBlink 1.2s steps(2,start) infinite}
+.tv-chairs{display:flex;flex-direction:column;gap:18px;overflow:hidden}
+.tv-chair{display:flex;align-items:center;gap:26px;background:#1D1B18;border:1px solid #2E2B26;border-radius:30px;padding:20px 30px}
+.tv-chair .tv-av{box-shadow:0 0 0 4px var(--accent)}
+.tv-who{flex:1;min-width:0}.tv-who small{display:block;font-size:20px;color:var(--muted);font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.tv-who b{display:block;font-size:44px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tv-who span{font-size:22px;color:var(--accent);font-weight:700}
+.tv-t{text-align:right}.tv-t b{display:block;font-family:var(--f-num);font-size:46px;font-weight:600}.tv-t small{font-size:18px;color:var(--muted)}
+.tv-chair.free{border-style:dashed}.tv-chair.free .tv-who b{color:var(--in)}
+.tv-queue{background:#1D1B18;border:1px solid #2E2B26;border-radius:30px;padding:26px 30px;display:flex;flex-direction:column;min-height:0}
+.tv-ql{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.tv-next{display:flex;align-items:center;gap:22px;background:var(--accent);color:#141311;border-radius:24px;padding:20px 26px;margin-bottom:14px;animation:tkGlow 1.6s ease-in-out infinite}
+.tv-next .n{font-family:var(--f-display);font-size:76px;line-height:1;width:84px;text-align:center;flex:none}
+.tv-next b{display:block;font-size:46px;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tv-next small{font-size:21px;font-weight:700}
+.tv-next .call{margin-left:auto;flex:none;font-family:var(--f-display);font-size:30px;letter-spacing:.08em;border:3px solid #141311;border-radius:16px;padding:6px 16px}
+.tv-row{display:flex;align-items:center;gap:22px;padding:16px 8px;border-top:1px solid #2E2B26}
+.tv-row .n{font-family:var(--f-display);font-size:54px;width:84px;text-align:center;color:var(--muted);flex:none}
+.tv-row b{display:block;font-size:36px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tv-row small{display:block;font-size:19px;color:var(--muted);font-weight:600}
+.tv-row .w{font-family:var(--f-num);font-size:28px;color:#E8C27A;text-align:right;white-space:nowrap}.tv-row .w small{font-family:var(--f-body);font-size:16px}
+.tv-sum{margin-top:auto;display:flex;gap:16px;padding-top:16px}.tv-sum div{flex:1;background:#2A2723;border-radius:18px;padding:14px 18px}
+.tv-sum small{display:block;font-size:16px;color:var(--muted);font-weight:700;letter-spacing:.08em;text-transform:uppercase}.tv-sum b{font-family:var(--f-num);font-size:38px;font-weight:600}
+.tv-f{margin:0 -56px;height:78px;background:var(--accent);color:#141311;display:flex;align-items:center;overflow:hidden}
+.tv-tag{flex:none;height:100%;display:flex;align-items:center;padding:0 28px;background:#141311;color:var(--accent);font-family:var(--f-display);font-size:30px;letter-spacing:.1em}
+.tv-run{display:flex;white-space:nowrap;animation:tkMove 40s linear infinite;font-size:28px;font-weight:800}.tv-run span{padding:0 40px}
 </style>
 </head><body>
 <div class="inst-ov" id="instOv" hidden><div class="inst-card" role="dialog" aria-modal="true" aria-labelledby="instT"><h3 id="instT">Instalar o app</h3><div id="instBody"></div><button class="btn primary" id="instClose" type="button">Entendi</button></div></div>
@@ -455,6 +502,17 @@ nav.tabs .nb{position:absolute;top:6px;left:calc(50% + 7px);width:9px;height:9px
   <button class="inst-btn inst-top" data-install="1" type="button" hidden>📲 Instalar o app na tela inicial</button>
 <section class="view" id="v-lancar">
     <button class="ticker" id="freeTicker" type="button" hidden aria-label="Clientes com corte grátis liberado"><span class="tk-tag"><i class="tk-dot"></i><b class="tk-n" id="freeN">0</b><span id="freeLbl">CORTE GRÁTIS</span></span><span class="tk-win"><span class="tk-run" id="freeRun"></span></span></button>
+    <details class="card fila" id="filaCard" open>
+      <summary><span class="fl-h">FILA DE ESPERA</span><span class="fl-n" id="filaN"></span><button class="btn ghost fl-tv" id="tvOpen" type="button">📺 Modo TV</button></summary>
+      <div class="fl-add">
+        <input type="text" id="flNome" placeholder="Nome de quem chegou" autocomplete="off" list="flSug" maxlength="40">
+        <datalist id="flSug"></datalist>
+        <select id="flSv" aria-label="Serviço"></select>
+        <select id="flPref" aria-label="Preferência de barbeiro"></select>
+        <button class="btn primary" id="flAdd" type="button">+ Pôr na fila</button>
+      </div>
+      <div id="filaList"></div>
+    </details>
     <div class="daybar">
       <label style="flex:1;min-width:150px">Data do lançamento<input type="date" id="fDate"></label>
     </div>
@@ -822,6 +880,16 @@ nav.tabs .nb{position:absolute;top:6px;left:calc(50% + 7px);width:9px;height:9px
 </div></nav>
 
 <input type="file" id="fotoIn" accept="image/*" hidden>
+<div class="tvwrap" id="tvWrap" hidden><div class="tv" id="tv">
+  <header class="tv-h"><img src="icon-192.png" alt=""><div class="tv-brand"><small>BARBEARIA</small><b>SHOLLA</b></div>
+    <div class="tv-clock"><b id="tvClk">--:--</b><small id="tvDt"></small></div></header>
+  <div class="tv-main">
+    <section><h2 class="tv-sec"><i class="tv-dot"></i>NA CADEIRA</h2><div class="tv-chairs" id="tvChairs"></div></section>
+    <section class="tv-queue"><h2 class="tv-sec" style="margin-bottom:14px">FILA DE ESPERA<em id="tvQn"></em></h2><div id="tvQueue" class="tv-ql"></div>
+      <div class="tv-sum"><div><small>Esperando</small><b id="tvSW">0</b></div><div><small>Espera média</small><b id="tvSA">0 min</b></div><div><small>Atendidos hoje</small><b id="tvSD">0</b></div></div></section>
+  </div>
+  <footer class="tv-f"><span class="tv-tag">SHOLLA</span><div style="flex:1;min-width:0;overflow:hidden"><div class="tv-run" id="tvRun"></div></div></footer>
+</div><button class="tv-x" id="tvClose" type="button" aria-label="Sair do modo TV">✕ Sair</button></div>
 <div class="sheet-bg" id="sheetBg" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="shTitle"><div class="grab"></div>
   <header><h2 id="shTitle" style="text-transform:capitalize"></h2><button class="x" id="shClose" aria-label="Fechar">×</button></header>
   <div id="shBody"></div></div></div>
@@ -892,7 +960,9 @@ function startData(){
     if(ME.role==="barber"){const i=barbers().findIndex(b=>b.id===ME.bid);if(i>=0){state.barb=i;ME.name=barbers()[i].n;$("whoName").textContent=ME.name}}
     if(ME.role==="owner"&&d.exists&&!state.cfg.migCombo1&&!fixCombosOnce.ran){fixCombosOnce.ran=true;setTimeout(fixCombosOnce,2500)}
     refresh()},err=>console.warn(err)));
-  subs.push(fs.collection("clientes").onSnapshot(snap=>{MEM.clients=snap.docs.map(d=>Object.assign({id:d.id},d.data()));refresh()},err=>console.warn(err)));
+  subs.push(fs.collection("clientes").onSnapshot(snap=>{const all=snap.docs.map(d=>Object.assign({id:d.id},d.data()));
+    const fd=all.find(c=>c.id==="_fila");MEM.fila=fd?{items:fd.items||[],dia:fd.dia||"",n:fd.n||0}:{items:[],dia:"",n:0};
+    MEM.clients=all.filter(c=>c.id.charAt(0)!=="_");refresh();if(tvOpen())renderTV()},err=>console.warn(err)));
   subscribeMonth();
 }
 /* correção única: combos antigos que contaram mais de 1 visita/selo no cartão fidelidade */
@@ -1221,7 +1291,7 @@ function renderLancar(){
   $("payChips").innerHTML=PAYS.map(p=>`<button class="chip" data-pay="${p}" aria-pressed="${p===state.pay}">${p}</button>`).join("");
   $("multiBtn").setAttribute("aria-pressed",!!state.multi);$("svcHint").textContent=state.multi?"Toque nos itens e em Lançar":"Toque no serviço para lançar";
   $("svcGrid").innerHTML=state.cfg.services.map((s,i)=>{const q=state.multi?(state.cart[i]||0):0;return`<button class="svc" data-svc="${i}" ${state.multi?`aria-pressed="${q>0}"`:""} ${state.canWrite?"":"disabled"}>${q?`<i class="qty">×${q}</i>`:""}${s.prod?`<small class="tag">produto</small>`:""}<span>${esc(s.n)}</span><b class="num">${brl(s.v)}</b></button>`}).join("");
-  renderCart();fillOutCat();renderTicker();renderDisc();
+  renderCart();fillOutCat();renderTicker();renderDisc();renderFila();
   if(!$("inCat").options.length){$("inCat").innerHTML=IN_CATS.filter(c=>c!=="Serviço").concat("Serviço").map(c=>`<option>${c}</option>`).join("");
     $("outPay").innerHTML=PAYS.map(c=>`<option>${c}</option>`).join("")}
   ["inAdd","outAdd"].forEach(id=>$(id).disabled=!state.canWrite);
@@ -1578,6 +1648,66 @@ function openDay(day){
    <button class="btn primary" data-goday="${iso}" style="width:100%;margin-top:12px">Lançar neste dia</button>`;
   $("sheetBg").hidden=false;state.sheetDay=day;state.sheetCli=null;
 }
+/* ---------- fila de espera ---------- */
+function filaToday(){const f=MEM.fila||{items:[],n:0,dia:""};const t=todayISO(),lim=Date.now()-14*3600e3;
+  return{items:(f.items||[]).filter(x=>(x.t0||0)>lim),n:f.dia===t?f.n||0:0}}
+function svMin(name){const s=(state.cfg.services||[]).find(x=>x.n===name);if(s&&s.t)return+s.t;const n=(name||"").toLowerCase();
+  if(/barba/.test(n)&&/corte|cabelo/.test(n))return 45;if(/sobrancelha|pezinho/.test(n))return 15;if(/barba/.test(n))return 25;if(/luz|nevou|platinad|pigment|progress|selagem|qu[ií]mica/.test(n))return 60;return 30}
+async function filaTx(fn){const ref=fs.doc("clientes/_fila");try{
+  await fs.runTransaction(async tx=>{const d=await tx.get(ref);const v=d.exists?d.data():{};const t=todayISO(),lim=Date.now()-14*3600e3;
+    const st={items:(v.items||[]).filter(x=>(x.t0||0)>lim),dia:t,n:v.dia===t?(v.n||0):0};fn(st);tx.set(ref,{n:st.n,dia:st.dia,items:st.items,fila:true})})
+  }catch(e){toast("Não foi possível atualizar a fila: "+errMsg(e))}}
+function filaWait(){const f=filaToday(),bs=barbers(),now=Date.now();
+  const free={};bs.forEach(b=>free[b.n]=0);f.items.filter(x=>x.st==="a").forEach(x=>{free[x.b]=Math.max(free[x.b]||0,(x.t1||now)+svMin(x.s)*60000-now,0)});
+  const names=Object.keys(free);return f.items.filter(x=>x.st==="w").sort((a,b)=>a.t0-b.t0).map(x=>{let k=x.pref&&free[x.pref]!=null?x.pref:names.reduce((m,n)=>free[n]<free[m]?n:m,names[0]);
+    const w=free[k]||0;free[k]=w+svMin(x.s)*60000;return{x,w:Math.round(w/60000)}})}
+function minsAgo(t){const m=Math.floor((Date.now()-t)/60000);return m<1?"agora":m+" min"}
+function renderFila(){const card=$("filaCard");if(!card)return;const f=filaToday(),bs=barbers();
+  const sv=(state.cfg.services||[]).filter(x=>!x.prod);
+  if($("flSv").dataset.sig!==sv.map(x=>x.n).join("|")){$("flSv").dataset.sig=sv.map(x=>x.n).join("|");$("flSv").innerHTML=`<option value="">Serviço (opcional)</option>`+sv.map(x=>`<option>${esc(x.n)}</option>`).join("")}
+  const ps=bs.map(b=>b.n).join("|");if($("flPref").dataset.sig!==ps){$("flPref").dataset.sig=ps;$("flPref").innerHTML=`<option value="">Qualquer barbeiro</option>`+bs.map(b=>`<option>${esc(b.n)}</option>`).join("")}
+  const ds=clients().map(c=>c.n).join("|");if($("flSug").dataset.sig!==ds){$("flSug").dataset.sig=ds;$("flSug").innerHTML=clients().map(c=>`<option value="${esc(c.n)}">`).join("")}
+  const W=filaWait(),A=f.items.filter(x=>x.st==="a");
+  $("filaN").textContent=W.length?W.length+(W.length>1?" esperando":" esperando"):"ninguém esperando";
+  const me=ME.role==="barber"?(bs.find(b=>b.id===ME.bid)||{}).n:(bs[state.barb]||{}).n;
+  $("filaList").innerHTML=(A.length?`<div class="fl-sub">Na cadeira</div>`+A.map(x=>`<div class="fl-row at">${avHTML(barbByName(x.b)||{n:x.b},34)}<div class="fl-i"><b>${esc(x.c)}</b><small>${esc(x.b)}${x.s?" · "+esc(x.s):""} · há ${minsAgo(x.t1)}</small></div>
+      ${ME.role==="owner"||x.b===me?`<button class="btn primary fl-b" data-fldone="${x.id}" type="button">Finalizar</button>`:""}</div>`).join(""):"")
+    +(W.length?`<div class="fl-sub">Esperando${me?` <span style="text-transform:none;letter-spacing:0;font-weight:600">· "Chamar" leva para a cadeira de <b style="color:var(--accent)">${esc(me)}</b>${ME.role==="owner"?" (troque em Quem atendeu)":""}</span>`:""}</div>`+W.map(({x,w},i)=>`<div class="fl-row"><span class="fl-pos">${i+1}º</span><div class="fl-i"><b>${esc(x.c)}</b><small>${x.s?esc(x.s)+" · ":""}${x.pref?"com "+esc(x.pref):"qualquer barbeiro"} · chegou há ${minsAgo(x.t0)}${w?" · ~"+w+" min":""}</small></div>
+      <button class="btn ghost fl-b" data-flcall="${x.id}" type="button" aria-label="Chamar ${esc(x.c)} para a cadeira de ${esc(me||"")}">Chamar</button><button class="x" data-flrm="${x.id}" type="button" aria-label="Tirar ${esc(x.c)} da fila">×</button></div>`).join("")
+     :`<div class="empty" style="padding:10px 4px">Ninguém esperando. Quando um cliente chegar, digite o nome e toque em <b>Pôr na fila</b>.</div>`);
+}
+async function filaAdd(){const n=$("flNome").value.trim();if(!n){$("flNome").focus();return}
+  const c=clients().find(x=>x.n.toLowerCase()===n.toLowerCase());const it={id:"f"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),c:c?c.n:n,cid:c?c.id:"",s:$("flSv").value||"",pref:$("flPref").value||"",st:"w",t0:Date.now()};
+  $("flNome").value="";$("flSv").value="";$("flPref").value="";
+  await filaTx(st=>st.items.push(it));toast(it.c+" entrou na fila")}
+async function filaCall(id){const bs=barbers(),b=ME.role==="barber"?bs.find(x=>x.id===ME.bid):bs[state.barb];if(!b)return;let it=null;
+  await filaTx(st=>{st.items.forEach(x=>{if(x.st==="a"&&x.b===b.n){x.st="d";st.n++}});it=st.items.find(x=>x.id===id);if(it){it.st="a";it.b=b.n;it.t1=Date.now()}st.items=st.items.filter(x=>x.st!=="d")});
+  if(it){toast(`${it.c} → cadeira do ${b.n}`);$("cliPick").value=it.c;renderCliPick()}}
+async function filaDone(id){let it=null;await filaTx(st=>{it=st.items.find(x=>x.id===id);st.items=st.items.filter(x=>x.id!==id);if(it)st.n++});
+  if(it){$("cliPick").value=it.c;renderCliPick();const bi=barbers().findIndex(b=>b.n===it.b);if(bi>=0&&ME.role!=="barber"){state.barb=bi}renderLancar();toast(`${it.c} finalizado. Agora toque no serviço para lançar.`)}}
+async function filaRm(id){await filaTx(st=>{st.items=st.items.filter(x=>x.id!==id)})}
+/* ---------- modo TV ---------- */
+function tvOpen(){return $("tvWrap")&&!$("tvWrap").hidden}
+function tvFit(){const s=Math.min(innerWidth/1920,innerHeight/1080);$("tv").style.transform=`scale(${s})`}
+function renderTV(){if(!tvOpen())return;const t=new Date(),f=filaToday(),bs=barbers(),now=Date.now(),W=filaWait();
+  $("tvClk").textContent=t.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});$("tvDt").textContent=t.toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"});
+  const mm=ms=>{const m=Math.max(0,Math.floor(ms/60000)),x=Math.max(0,Math.floor(ms/1000)%60);return pad(m)+":"+pad(x)};
+  const html=bs.map(b=>{const a=f.items.find(x=>x.st==="a"&&x.b===b.n);
+    return a?`<div class="tv-chair">${avHTML(b,108,"tv-av")}<div class="tv-who"><small>${esc(b.n)}</small><b>${esc(a.c)}</b><span>${esc(a.s||"Atendimento")}</span></div><div class="tv-t"><b>${mm(now-a.t1)}</b><small>em atendimento</small></div></div>`
+      :`<div class="tv-chair free">${avHTML(b,108,"tv-av")}<div class="tv-who"><small>${esc(b.n)}</small><b>Livre agora</b><span style="color:var(--muted)">pode chamar o próximo</span></div></div>`}).join("");
+  if($("tvChairs").innerHTML!==html)$("tvChairs").innerHTML=html;
+  const q=W.length?W.map(({x,w},i)=>i===0?`<div class="tv-next"><span class="n">1º</span><div style="min-width:0"><b>${esc(x.c)}</b><small>${x.s?esc(x.s)+" · ":""}${x.pref?"com "+esc(x.pref)+" · ":""}chegou às ${new Date(x.t0).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}</small></div><span class="call">${w<=1?"É A SUA VEZ":"PRÓXIMO"}</span></div>`
+     :`<div class="tv-row"><span class="n">${i+1}º</span><div style="flex:1;min-width:0"><b>${esc(x.c)}</b><small>${x.s?esc(x.s)+" · ":""}${x.pref?"com "+esc(x.pref):"qualquer barbeiro"}</small></div><div class="w">~${w} min<small><br>de espera</small></div></div>`).join("")
+     :`<div class="tv-row" style="border:0;justify-content:center;padding:60px 0"><b style="color:var(--in);text-align:center;flex:none">Sem fila! Pode sentar 💈</b></div>`;
+  if($("tvQueue").innerHTML!==q)$("tvQueue").innerHTML=q;
+  $("tvQn").textContent=W.length?W.length+(W.length>1?" pessoas":" pessoa"):"";$("tvSW").textContent=W.length;
+  $("tvSA").textContent=(W.length?Math.round(W.reduce((a,b)=>a+b.w,0)/W.length):0)+" min";$("tvSD").textContent=f.n;
+  if(!$("tvRun").innerHTML){const f2=fid(),ms=[`🎁 Complete ${f2.meta} cortes e ganhe 1 grátis — pergunte pelo seu cartão fidelidade`,"🎂 Aniversariante do mês ganha desconto","💈 Pix, débito e crédito","⭐ Em breve: Clube Sholla, planos mensais de corte"];
+    const h=ms.map(m=>`<span>${m}</span>`).join("");$("tvRun").innerHTML=h+h}}
+function openTV(){$("tvWrap").hidden=false;tvFit();renderTV();try{const el=document.documentElement;(el.requestFullscreen||el.webkitRequestFullscreen||function(){}).call(el)}catch(e){}}
+function closeTV(){$("tvWrap").hidden=true;try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}}
+addEventListener("resize",()=>{if(tvOpen())tvFit()});
+setInterval(()=>{if(tvOpen())renderTV();else if(state.view==="lancar"&&filaToday().items.length)renderFila()},1000);
 function renderTicker(){const el=$("freeTicker");if(!el)return;
   const ready=clients().filter(c=>stampInfo(c.id).ready).sort((a,b)=>a.n.localeCompare(b.n));
   if(!ready.length){el.hidden=true;el.dataset.sig="";return}
@@ -1677,6 +1807,12 @@ document.addEventListener("click",async ev=>{
   {const a=ev.target.closest&&ev.target.closest("[data-anivsent]");if(a){cliUpdate(a.dataset.anivsent,{anivEnv:todayISO().slice(0,4)});setTimeout(()=>{try{renderAniv()}catch(e){}},300)}}
   if(t&&t.dataset.foto){state.fotoIdx=+t.dataset.foto;$("fotoIn").value="";$("fotoIn").click();return}
   if(t&&t.dataset.fotorm){saveFoto(+t.dataset.fotorm,"");return}
+  if(t&&t.id==="flAdd"){filaAdd();return}
+  if(t&&t.dataset.flcall){filaCall(t.dataset.flcall);return}
+  if(t&&t.dataset.fldone){filaDone(t.dataset.fldone);return}
+  if(t&&t.dataset.flrm){filaRm(t.dataset.flrm);return}
+  if(t&&t.id==="tvOpen"){ev.preventDefault();openTV();return}
+  if(t&&t.id==="tvClose"){closeTV();return}
   if(t&&t.dataset.ckpi){openKpiList(t.dataset.ckpi);return}
   if(t&&t.id==="freeTicker"){openKpiList("gratis");return}
   if(t&&t.dataset.kopen){openClient(t.dataset.kopen);return}
@@ -1770,6 +1906,8 @@ $("ncAdd").onclick=()=>{const n=$("ncName").value.trim();if(!n){toast("Digite o 
 $("barbAdd").onclick=()=>{readDraft();draft.barbers.push({id:newId("b"),n:"",p:40});drawAjustes();$("bn"+(draft.barbers.length-1)).focus()};
 $("svcAdd").onclick=()=>{readDraft();draft.services.push({n:"",v:0});drawAjustes();$("sn"+(draft.services.length-1)).focus()};
 $("discVal").addEventListener("input",()=>renderDisc());
+$("flNome").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();filaAdd()}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&tvOpen())closeTV()});
 async function saveFoto(i,url){readDraft();const b=draft.barbers[i];if(!b)return;b.foto=url;$("cfgMsg").textContent=url?"Salvando a foto…":"Removendo a foto…";
   try{await store.saveCfg(draft);state.cfg=Object.assign({},DEFAULT_CFG,JSON.parse(JSON.stringify(draft)));cfgShownFrom=null;drawAjustes();$("cfgMsg").textContent="";toast(url?"Foto de "+b.n+" salva.":"Foto removida.");render()}
   catch(e){$("cfgMsg").textContent="Não foi possível salvar a foto: "+errMsg(e)}}
