@@ -450,6 +450,15 @@ nav.tabs .nb{position:absolute;top:6px;left:calc(50% + 7px);width:9px;height:9px
 .tv-f{margin:0 -56px;height:78px;background:var(--accent);color:#141311;display:flex;align-items:center;overflow:hidden}
 .tv-tag{flex:none;height:100%;display:flex;align-items:center;padding:0 28px;background:#141311;color:var(--accent);font-family:var(--f-display);font-size:30px;letter-spacing:.1em}
 .tv-run{display:flex;white-space:nowrap;animation:tkMove 40s linear infinite;font-size:28px;font-weight:800}.tv-run span{padding:0 40px}
+.cp-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.cp-row:first-child{border-top:0}
+.cp-e{font-size:24px;width:32px;text-align:center;flex:none}
+.cp-i{flex:1;min-width:0}.cp-i b{display:block;font-size:15px}.cp-i small{display:block;color:var(--muted);font-size:12px}
+.cp-b{min-height:38px!important;padding:6px 12px!important;font-size:13px;flex:none}
+.cp-media{display:flex;flex-direction:column;gap:8px;margin-top:10px;padding:10px;border:1px dashed var(--line);border-radius:14px}
+.cp-pv{display:block;max-width:100%;max-height:300px;border-radius:12px;margin:0 auto 6px;background:#000}
+.cs-media{display:flex;flex-direction:column;align-items:center;margin-bottom:10px}
+.cs-acts{display:flex;flex-wrap:wrap;gap:8px}.cs-acts .btn{flex:1 1 160px}
 </style>
 </head><body>
 <div class="inst-ov" id="instOv" hidden><div class="inst-card" role="dialog" aria-modal="true" aria-labelledby="instT"><h3 id="instT">Instalar o app</h3><div id="instBody"></div><button class="btn primary" id="instClose" type="button">Entendi</button></div></div>
@@ -709,6 +718,11 @@ nav.tabs .nb{position:absolute;top:6px;left:calc(50% + 7px);width:9px;height:9px
   </section>
 
   <section class="view" id="v-retorno" hidden>
+    <div class="card" id="campCard">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">🎉 Datas comemorativas</h2><button class="btn ghost" id="campNew" type="button" style="min-height:40px;padding:6px 12px">+ Nova campanha</button></div>
+      <p style="margin:6px 0 8px;color:var(--muted);font-size:13px">Carregue uma imagem ou vídeo, escreva a mensagem (use {nome} para o nome do cliente) e envie pelo WhatsApp.</p>
+      <div id="campList"></div>
+    </div>
     <div class="card" id="anivCard">
       <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2 style="margin-bottom:4px">Aniversariantes</h2><span class="num" id="anivCount" style="color:var(--muted);font-size:13px;white-space:nowrap"></span></div>
       <p style="margin:0 0 6px;color:var(--muted);font-size:13px">Clientes que fazem aniversário neste mês e nos próximos 7 dias. Toque em Parabéns para abrir o WhatsApp com a mensagem pronta (dá para mudar o texto em Ajustes).</p>
@@ -880,6 +894,7 @@ nav.tabs .nb{position:absolute;top:6px;left:calc(50% + 7px);width:9px;height:9px
 </div></nav>
 
 <input type="file" id="fotoIn" accept="image/*" hidden>
+<input type="file" id="campFile" accept="image/*,video/*" hidden>
 <div class="tvwrap" id="tvWrap" hidden><div class="tv" id="tv">
   <header class="tv-h"><img src="icon-192.png" alt=""><div class="tv-brand"><small>BARBEARIA</small><b>SHOLLA</b></div>
     <div class="tv-clock"><b id="tvClk">--:--</b><small id="tvDt"></small></div></header>
@@ -963,6 +978,8 @@ function startData(){
   subs.push(fs.collection("clientes").onSnapshot(snap=>{const all=snap.docs.map(d=>Object.assign({id:d.id},d.data()));
     const fd=all.find(c=>c.id==="_fila");MEM.fila=fd?{items:fd.items||[],dia:fd.dia||"",n:fd.n||0}:{items:[],dia:"",n:0};
     MEM.clients=all.filter(c=>c.id.charAt(0)!=="_");refresh();if(tvOpen())renderTV()},err=>console.warn(err)));
+  if(ME.role==="owner")subs.push(fs.collection("campanhas").onSnapshot(snap=>{MEM.camps=snap.docs.map(d=>Object.assign({id:d.id},d.data()));MEM.campErr=false;if(state.view==="retorno")renderCamp();if(state.campSend)renderCampSendList()},
+    err=>{console.warn(err);MEM.campErr=true;MEM.camps=[];if(state.view==="retorno")renderCamp()}));
   subscribeMonth();
 }
 /* correção única: combos antigos que contaram mais de 1 visita/selo no cartão fidelidade */
@@ -1578,6 +1595,123 @@ function showSug(){
     return`<button type="button" role="option" data-pickcli="${c.id}"><b>${name}</b><small>${si.ready?"🎁 grátis disponível":Math.min(si.cur,f.meta)+"/"+f.meta+" selos"}</small></button>`}).join("");
   box.hidden=false;$("cliPick").setAttribute("aria-expanded","true");
 }
+/* ---------- datas comemorativas / campanhas ---------- */
+function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return new Date(y,mo-1,da)}
+function nthDow(y,mo,dow,n){const d=new Date(y,mo,1);const off=(dow-d.getDay()+7)%7;return new Date(y,mo,1+off+7*(n-1))}
+function isoD(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+const FESTAS=[
+ {k:"ano-novo",n:"Ano Novo",e:"🥂",d:y=>new Date(y,0,1),send:-1,msg:"Fala, {nome}! 🥂\nObrigado pela confiança neste ano. Que o novo ano venha com saúde, conquistas e muito estilo!\nFeliz Ano Novo! 💈\n— Equipe Sholla Barbearia"},
+ {k:"carnaval",n:"Carnaval",e:"🎭",d:y=>{const e=easter(y);return new Date(e.getFullYear(),e.getMonth(),e.getDate()-47)},send:-4,msg:"Fala, {nome}! 🎭\nCarnaval chegando! Bora deixar o visual em dia pra curtir a folia? Chama aqui que a gente separa um horário. 💈"},
+ {k:"maes",n:"Dia das Mães",e:"💐",d:y=>nthDow(y,4,0,2),send:-1,msg:"Fala, {nome}! 💐\nFeliz Dia das Mães para a sua mãe e para todas as mães da sua família! Um abraço da equipe Sholla Barbearia. 💈"},
+ {k:"namorados",n:"Dia dos Namorados",e:"❤️",d:y=>new Date(y,5,12),send:-3,msg:"Fala, {nome}! ❤️\nDia dos Namorados chegando. Que tal chegar no capricho? Chama aqui pra garantir seu horário. 💈"},
+ {k:"homem",n:"Dia do Homem",e:"🧔",d:y=>new Date(y,6,15),send:0,msg:"Fala, {nome}! 🧔\nHoje é Dia do Homem! Parabéns pelo seu dia. Passa aqui pra cuidar do visual. 💈"},
+ {k:"pais",n:"Dia dos Pais",e:"👨‍👦",d:y=>nthDow(y,7,0,2),send:-3,msg:"Fala, {nome}! 👨‍👦\nDia dos Pais chegando! Traz seu pai (ou seu filho) pra um corte em dupla aqui na Sholla. 💈"},
+ {k:"cliente",n:"Dia do Cliente",e:"🤝",d:y=>new Date(y,8,15),send:0,msg:"Fala, {nome}! 🤝\nHoje é Dia do Cliente e a gente só tem a agradecer por você escolher a Sholla. Valeu demais! 💈"},
+ {k:"black",n:"Black Friday",e:"🖤",d:y=>{const t=nthDow(y,10,4,4);return new Date(y,10,t.getDate()+1)},send:-2,msg:"Fala, {nome}! 🖤\nBlack Friday na Sholla! Chama aqui para saber as condições especiais. 💈"},
+ {k:"natal",n:"Natal",e:"🎄",d:y=>new Date(y,11,25),send:-1,msg:"Fala, {nome}! 🎄\nObrigado por cada corte, cada conversa e cada visita este ano. Que o seu Natal seja cheio de paz, saúde e momentos com quem você ama.\nFeliz Natal! 💈\n— Equipe Sholla Barbearia"}];
+function festNext(){const t=todayISO(),y=+t.slice(0,4);const out=[];[y,y+1].forEach(yy=>FESTAS.forEach(f=>{const d=isoD(f.d(yy));if(d>=t)out.push({f,d,dias:daysBetween(t,d)})}));return out.sort((a,b)=>a.d.localeCompare(b.d))}
+function campFor(k){return(MEM.camps||[]).filter(c=>c.k===k).sort((a,b)=>(b.v||0)-(a.v||0))[0]||null}
+function campYear(){return todayISO().slice(0,4)}
+function campProg(c){const y=campYear(),wa=clients().filter(x=>waNumber(x.tel));const sent=wa.filter(x=>(c.enviados||{})[x.id]===y).length;return{sent,tot:wa.length}}
+function renderCamp(){if(!$("campList"))return;
+  if(MEM.campErr){$("campList").innerHTML=`<div class="empty" style="padding:10px;text-align:left;font-size:13px">⚠️ Para usar as campanhas, falta atualizar as <b>regras do Firebase</b> (arquivo <b>firestore.rules</b> novo). Depois de publicar, recarregue o app.</div>`;$("campNew").hidden=true;return}
+  $("campNew").hidden=false;
+  const nx=festNext(),soon=nx.filter((x,i)=>i<3||x.dias<=45),shown=new Set();
+  const row=(e,nome,sub,c,k)=>{const pr=c?campProg(c):null;
+    return`<div class="cp-row"><span class="cp-e">${e}</span><div class="cp-i"><b>${esc(nome)}</b><small>${sub}${c?` · ${c.mime&&c.mime.startsWith("video")?"🎬 vídeo":c.mime?"🖼 imagem":"só texto"} · enviado ${pr.sent} de ${pr.tot}`:""}</small></div>
+    ${c?`<button class="btn primary cp-b" data-campsend="${c.id}" type="button">Enviar</button><button class="btn ghost cp-b" data-campedit="${c.id}" type="button" aria-label="Editar campanha">✎</button>`:`<button class="btn ghost cp-b" data-campnew="${k}" type="button">Criar</button>`}</div>`};
+  let h=soon.map(x=>{const c=campFor(x.f.k);shown.add(x.f.k+x.d.slice(0,4));if(c)shown.add("id:"+c.id);
+    const quando=x.dias===0?"<b style='color:var(--accent)'>é hoje!</b>":x.dias===1?"amanhã":`em ${x.dias} dias`;
+    return row(x.f.e,x.f.n,`${x.d.split("-").reverse().slice(0,2).join("/")} · ${quando}`,c,x.f.k)}).join("");
+  const outras=(MEM.camps||[]).filter(c=>!shown.has("id:"+c.id)&&(!FESTAS.find(f=>f.k===c.k)||c.k==="outra"));
+  if(outras.length)h+=`<div class="fl-sub" style="margin-top:12px">Outras campanhas</div>`+outras.map(c=>row("📣",c.nome,c.data?c.data.split("-").reverse().join("/"):"sem data",c,"")).join("");
+  $("campList").innerHTML=h;
+}
+function openCampEdit(id,k){const c=id?(MEM.camps||[]).find(x=>x.id===id):null,f=FESTAS.find(x=>x.k===(c?c.k:k));
+  state.campEdit={id:c?c.id:null,k:c?c.k:(k||"outra"),file:null};
+  $("shTitle").textContent=c?"Editar campanha":"Nova campanha";$("shTitle").style.textTransform="none";
+  $("shBody").innerHTML=`<div class="form">
+    <label class="full">Nome da campanha<input type="text" id="cpNome" maxlength="50" value="${esc(c?c.nome:(f?f.n+" "+festNext().find(x=>x.f.k===f.k).d.slice(0,4):""))}"></label>
+    <label class="full">Data comemorativa<select id="cpK">${FESTAS.map(x=>`<option value="${x.k}" ${state.campEdit.k===x.k?"selected":""}>${x.e} ${x.n}</option>`).join("")}<option value="outra" ${state.campEdit.k==="outra"?"selected":""}>📣 Outra data / promoção</option></select></label>
+    <label class="full" id="cpDataL" ${state.campEdit.k==="outra"?"":"hidden"}>Data<input type="date" id="cpData" value="${c&&c.data?c.data:""}"></label>
+    <label class="full">Mensagem (use {nome} para o primeiro nome do cliente)<textarea id="cpMsg" style="min-height:140px">${esc(c?c.msg:(f?f.msg:"Fala, {nome}! 💈\n"))}</textarea></label>
+  </div>
+  <div class="cp-media"><div id="cpPrev">${c&&c.mime?`<small style="color:var(--muted)">${c.mime.startsWith("video")?"🎬 Vídeo":"🖼 Imagem"} carregado · ${(c.tam/1048576).toFixed(1).replace(".",",")} MB</small>`:`<small style="color:var(--muted)">Nenhuma imagem ou vídeo ainda (opcional).</small>`}</div>
+    <button class="btn ghost" id="cpPick" type="button">${c&&c.mime?"Trocar imagem/vídeo":"📎 Carregar imagem ou vídeo"}</button></div>
+  <p id="cpMsgSt" style="margin:8px 0 0;color:var(--muted);font-size:13px;min-height:18px"></p>
+  <div style="display:flex;gap:8px;margin-top:6px">${c?`<button class="btn ghost" id="cpDel" type="button" style="color:var(--out)">Excluir</button>`:""}<button class="btn primary" id="cpSave" type="button" style="flex:1">Salvar campanha</button></div>`;
+  $("sheetBg").hidden=false;state.sheetDay=null;state.sheetCli=null;state.campSend=null;
+  $("cpK").onchange=()=>{$("cpDataL").hidden=$("cpK").value!=="outra";const nf=FESTAS.find(x=>x.k===$("cpK").value);if(nf&&!id){$("cpMsg").value=nf.msg;$("cpNome").value=nf.n+" "+festNext().find(x=>x.f.k===nf.k).d.slice(0,4)}};
+  $("cpPick").onclick=()=>{$("campFile").value="";$("campFile").click()};
+  if($("cpDel"))$("cpDel").onclick=()=>campDelete(c);
+  $("cpSave").onclick=campSave;
+}
+$("campFile").onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f||!state.campEdit)return;
+  if(f.type.startsWith("video")&&f.size>15*1048576){toast("Vídeo muito grande (máx. 15 MB). Use um vídeo mais curto.");return}
+  try{let blob=f;if(f.type.startsWith("image")&&!/gif/.test(f.type))blob=await imgShrink(f,1600,.86);
+    state.campEdit.file=blob;const url=URL.createObjectURL(blob);
+    $("cpPrev").innerHTML=(blob.type.startsWith("video")?`<video src="${url}" controls playsinline muted class="cp-pv"></video>`:`<img src="${url}" class="cp-pv" alt="">`)+`<small style="color:var(--muted)">${(blob.size/1048576).toFixed(1).replace(".",",")} MB · será salvo ao tocar em Salvar</small>`;
+  }catch(err){toast("Não consegui usar esse arquivo.")}};
+function imgShrink(file,max,q){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement("canvas");
+  c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(new Error("x")),"image/jpeg",q)};im.onerror=rej;im.src=u})}
+function blobToB64(b){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(",")[1]||"");r.onerror=rej;r.readAsDataURL(b)})}
+const CHUNK=800000;
+async function campSave(){const E=state.campEdit;if(!E)return;const nome=$("cpNome").value.trim(),k=$("cpK").value,msg=$("cpMsg").value.trim();
+  if(!nome){$("cpNome").focus();return}if(!msg){$("cpMsg").focus();return}
+  const id=E.id||fs.collection("campanhas").doc().id,old=E.id?(MEM.camps||[]).find(x=>x.id===E.id):null,b=$("cpSave");b.disabled=true;
+  try{const d={nome,k,msg,data:k==="outra"?($("cpData").value||""):"",v:Date.now()};
+    if(E.file){$("cpMsgSt").textContent="Preparando o arquivo…";const b64=await blobToB64(E.file),n=Math.ceil(b64.length/CHUNK);
+      for(let i=0;i<n;i+=5){const bt=fs.batch();for(let j=i;j<Math.min(n,i+5);j++)bt.set(fs.doc(`midia/${id}_${j}`),{c:id,i:j,n,d:b64.slice(j*CHUNK,(j+1)*CHUNK)});
+        $("cpMsgSt").textContent=`Enviando ${E.file.type.startsWith("video")?"vídeo":"imagem"}… ${Math.round(Math.min(n,i+5)/n*100)}%`;await bt.commit()}
+      if(old&&old.chunks>n){const bt=fs.batch();for(let j=n;j<old.chunks;j++)bt.delete(fs.doc(`midia/${id}_${j}`));await bt.commit()}
+      Object.assign(d,{mime:E.file.type||"application/octet-stream",tam:E.file.size,chunks:n,mv:Date.now()})}
+    if(!old){d.criado=Date.now();d.enviados={}}
+    await fs.doc("campanhas/"+id).set(d,{merge:true});
+    closeSheet();toast("Campanha salva.");renderCamp()}
+  catch(err){$("cpMsgSt").textContent="Não foi possível salvar: "+errMsg(err)}
+  b.disabled=false}
+async function campDelete(c){if(!c||!confirm("Excluir a campanha \""+c.nome+"\"?"))return;try{const bt=fs.batch();for(let j=0;j<(c.chunks||0);j++)bt.delete(fs.doc(`midia/${c.id}_${j}`));bt.delete(fs.doc("campanhas/"+c.id));await bt.commit();closeSheet();toast("Campanha excluída.")}catch(e){toast("Não foi possível excluir: "+errMsg(e))}}
+const MEDIA={};
+async function campMedia(c){if(!c.mime||!c.chunks)return null;const key=c.id+"_"+(c.mv||0);if(MEDIA[key])return MEDIA[key];
+  const parts=await Promise.all(Array.from({length:c.chunks},(_,j)=>fs.doc(`midia/${c.id}_${j}`).get().then(d=>d.exists?d.data().d:"")));
+  const b64=parts.join(""),bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+  const ext=c.mime.startsWith("video")?(c.mime.split("/")[1]||"mp4"):"jpg";
+  const file=new File([u],(c.nome||"campanha").replace(/[^\w\-]+/g,"-").toLowerCase()+"."+ext,{type:c.mime});
+  MEDIA[key]={file,url:URL.createObjectURL(file)};return MEDIA[key]}
+function campText(c,cli){const t=c.msg||"";return cli?t.replace(/\{nome\}/g,cli.n.trim().split(/\s+/)[0]):t.replace(/,?\s*\{nome\}/g,"")}
+async function openCampSend(id){const c=(MEM.camps||[]).find(x=>x.id===id);if(!c)return;state.campSend=id;state.campQ="";state.campFalta=true;
+  $("shTitle").textContent=c.nome;$("shTitle").style.textTransform="none";
+  $("shBody").innerHTML=`<div id="csMedia" class="cs-media">${c.mime?`<small style="color:var(--muted)">Carregando ${c.mime.startsWith("video")?"vídeo":"imagem"}…</small>`:""}</div>
+   <div class="cs-acts">
+     <button class="btn primary" id="csShare" type="button">📤 Compartilhar ${c.mime?(c.mime.startsWith("video")?"vídeo":"imagem")+" + mensagem":"mensagem"}</button>
+     ${c.mime?`<button class="btn ghost" id="csDown" type="button">⬇ Salvar no celular</button>`:""}
+     <button class="btn ghost" id="csCopy" type="button">📋 Copiar mensagem</button>
+   </div>
+   <p style="margin:6px 0 10px;color:var(--muted);font-size:12px;line-height:1.45"><b>Compartilhar</b> abre o WhatsApp com a ${c.mime?"mídia e a ":""}mensagem: escolha a lista de transmissão, o Status ou até 5 conversas. Para mandar com o <b>nome</b> de cada um, use a lista abaixo${c.mime?" e anexe a mídia salva no celular":""}.</p>
+   <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><input type="text" id="csQ" placeholder="Buscar cliente" style="flex:1;min-width:0"><button class="chip" id="csFalta" type="button" aria-pressed="true">Só quem falta</button></div>
+   <div id="csProg" style="font-size:13px;color:var(--muted);margin-bottom:4px"></div>
+   <div id="csList"></div>`;
+  $("sheetBg").hidden=false;state.sheetDay=null;state.sheetCli=null;
+  $("csQ").oninput=()=>{state.campQ=$("csQ").value;renderCampSendList()};
+  $("csFalta").onclick=()=>{state.campFalta=!state.campFalta;$("csFalta").setAttribute("aria-pressed",state.campFalta);renderCampSendList()};
+  $("csCopy").onclick=async()=>{try{await navigator.clipboard.writeText(campText(c));toast("Mensagem copiada.")}catch(e){toast("Não deu para copiar neste aparelho.")}};
+  renderCampSendList();
+  let m=null;try{m=await campMedia(c)}catch(e){if($("csMedia"))$("csMedia").innerHTML=`<small style="color:var(--out)">Não consegui carregar a mídia: ${esc(errMsg(e))}</small>`}
+  if(state.campSend!==id)return;
+  if(m&&$("csMedia"))$("csMedia").innerHTML=c.mime.startsWith("video")?`<video src="${m.url}" controls playsinline class="cp-pv"></video>`:`<img src="${m.url}" class="cp-pv" alt="">`;
+  if($("csDown"))$("csDown").onclick=()=>{if(!m)return;const a=document.createElement("a");a.href=m.url;a.download=m.file.name;document.body.appendChild(a);a.click();a.remove();toast("Salvo em Downloads.")};
+  $("csShare").onclick=async()=>{const data={text:campText(c)};if(m)data.files=[m.file];
+    try{if(m&&!(navigator.canShare&&navigator.canShare({files:[m.file]}))){toast("Este aparelho não compartilha arquivos daqui. Use “Salvar no celular” e envie pelo WhatsApp.");return}
+      if(!navigator.share){toast("Use pelo celular: no computador não dá para compartilhar direto.");return}
+      await navigator.share(data)}catch(e){if(e&&e.name!=="AbortError")toast("Não foi possível compartilhar.")}};
+}
+function renderCampSendList(){const c=(MEM.camps||[]).find(x=>x.id===state.campSend);if(!c||!$("csList"))return;const y=campYear(),q=(state.campQ||"").trim().toLowerCase();
+  const wa=clients().filter(x=>waNumber(x.tel)).sort((a,b)=>a.n.localeCompare(b.n)),pr=campProg(c);
+  $("csProg").innerHTML=`<b style="color:var(--fg)">${pr.sent}</b> de ${pr.tot} clientes com WhatsApp já receberam${pr.tot&&pr.sent===pr.tot?" 🎉":""}`;
+  const L=wa.filter(x=>(!q||x.n.toLowerCase().includes(q))&&(!state.campFalta||(c.enviados||{})[x.id]!==y));
+  $("csList").innerHTML=L.length?L.slice(0,300).map(x=>{const ok=(c.enviados||{})[x.id]===y;
+    return`<div class="kl-row"><div class="kl-name" style="cursor:default"><b>${ok?"✓ ":""}${esc(x.n)}</b><small>${esc(x.tel)}</small></div><a class="wa sm${ok?" sent":""}" href="https://wa.me/${waNumber(x.tel)}?text=${encodeURIComponent(campText(c,x))}" target="_blank" rel="noopener" data-campsent="${x.id}">${WA_ICON}${ok?"De novo":"Enviar"}</a></div>`}).join("")
+    :`<div class="empty" style="padding:12px 6px">${state.campFalta?"Todos já receberam! 🎉":"Nenhum cliente encontrado."}</div>`}
 function renderAniv(){const t=todayISO(),y=t.slice(0,4);
   const L=clients().map(c=>({c,a:anivInfo(c,t)})).filter(x=>x.a&&(x.a.mesmoMes||x.a.dias<=7)).filter(x=>!(x.a.mesmoMes&&x.a.dias>300&&x.a.dias>7))
     .sort((p,q)=>{const P=p.a.dias>300?-1000+p.a.dias:p.a.dias,Q=q.a.dias>300?-1000+q.a.dias:q.a.dias;return P-Q});
@@ -1590,7 +1724,7 @@ function renderAniv(){const t=todayISO(),y=t.slice(0,4);
     :`<div class="empty" style="padding:12px 8px">Nenhum aniversariante neste mês.</div>`)
     +(semDado?`<p style="margin:8px 0 0;color:var(--muted);font-size:12px">${semDado} cliente${semDado>1?"s":""} ainda sem data de aniversário. Dá para colocar na aba Clientes, no ✎ de cada um.</p>`:"");
 }
-function renderReminders(){renderAniv();
+function renderReminders(){renderAniv();renderCamp();
   const L=lem(),pend=pendingReminders(),semTel=clients().filter(c=>!waNumber(c.tel)).length;
   $("remBadge").hidden=!pend.length;$("remBadge").textContent=pend.length>9?"9+":pend.length;
   const t=todayISO(),all=clients().map(c=>({c,si:stampInfo(c.id),lc:lastCut(c.id)})).filter(x=>x.lc).map(x=>Object.assign(x,{since:daysBetween(x.lc,t)}));
@@ -1733,7 +1867,7 @@ function openKpiList(kind){
     ${waNumber(c.tel)?`<a class="wa sm" href="https://wa.me/${waNumber(c.tel)}?text=${encodeURIComponent(kind==="gratis"?msgG(c):waFree(c))}" target="_blank" rel="noopener">${WA_ICON}WhatsApp</a>`:""}</div>`}).join("")}</div>`:`<div class="empty">${empty}</div>`);
   $("sheetBg").hidden=false;state.sheetDay=null;state.sheetCli=null;
 }
-function closeSheet(){$("sheetBg").hidden=true;$("shTitle").style.textTransform="capitalize";state.sheetDay=null;state.sheetCli=null}
+function closeSheet(){state.campSend=null;state.campEdit=null;$("sheetBg").hidden=true;$("shTitle").style.textTransform="capitalize";state.sheetDay=null;state.sheetCli=null}
 function renderHist(){
   let list=state.entries.slice();if(state.hist!=="all")list=list.filter(e=>e.tipo===state.hist||(state.hist==="out"&&e.tipo==="rep"));
   document.querySelectorAll("#histFilter .chip").forEach(c=>c.setAttribute("aria-pressed",c.dataset.f===state.hist));
@@ -1813,6 +1947,11 @@ document.addEventListener("click",async ev=>{
   if(t&&t.dataset.flrm){filaRm(t.dataset.flrm);return}
   if(t&&t.id==="tvOpen"){ev.preventDefault();openTV();return}
   if(t&&t.id==="tvClose"){closeTV();return}
+  {const a=ev.target.closest&&ev.target.closest("[data-campsent]");if(a&&state.campSend){fs.doc("campanhas/"+state.campSend).update({["enviados."+a.dataset.campsent]:campYear()}).catch(e=>toast("Não marcou: "+errMsg(e)))}}
+  if(t&&t.id==="campNew"){openCampEdit(null,"outra");return}
+  if(t&&t.dataset.campnew){openCampEdit(null,t.dataset.campnew);return}
+  if(t&&t.dataset.campedit){openCampEdit(t.dataset.campedit);return}
+  if(t&&t.dataset.campsend){openCampSend(t.dataset.campsend);return}
   if(t&&t.dataset.ckpi){openKpiList(t.dataset.ckpi);return}
   if(t&&t.id==="freeTicker"){openKpiList("gratis");return}
   if(t&&t.dataset.kopen){openClient(t.dataset.kopen);return}

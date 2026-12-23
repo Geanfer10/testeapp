@@ -45,6 +45,13 @@ service cloud.firestore {
       allow read, create, update: if staff();
       allow delete: if isOwner();
     }
+    // Datas comemorativas: campanhas e mídia (imagem/vídeo em pedaços) — só responsáveis
+    match /campanhas/{id} {
+      allow read, write: if isOwner();
+    }
+    match /midia/{id} {
+      allow read, write: if isOwner();
+    }
     match /lancamentos/{id} {
       allow read: if isOwner() || (isBarber() && resource.data.bid == myBid());
       allow create: if isOwner() || (isBarber() && request.resource.data.bid == myBid() && request.resource.data.tipo in ['in', 'brinde']);
