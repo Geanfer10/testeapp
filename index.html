@@ -1687,7 +1687,7 @@ async function openCampSend(id){const c=(MEM.camps||[]).find(x=>x.id===id);if(!c
      ${c.mime?`<button class="btn ghost" id="csDown" type="button">⬇ Salvar no celular</button>`:""}
      <button class="btn ghost" id="csCopy" type="button">📋 Copiar mensagem</button>
    </div>
-   <p style="margin:6px 0 10px;color:var(--muted);font-size:12px;line-height:1.45"><b>Compartilhar</b> abre o WhatsApp com a ${c.mime?"mídia e a ":""}mensagem: escolha a lista de transmissão, o Status ou até 5 conversas. Para mandar com o <b>nome</b> de cada um, use a lista abaixo${c.mime?" e anexe a mídia salva no celular":""}.</p>
+   <p style="margin:6px 0 10px;color:var(--muted);font-size:12px;line-height:1.45"><b>Compartilhar</b> abre o WhatsApp com a ${c.mime?"mídia e a ":""}mensagem: escolha a lista de transmissão, o Status ou até 5 conversas. Para mandar com o <b>nome</b> de cada um, use a lista abaixo${c.mime?": <b>📤 "+(c.mime.startsWith("video")?"Vídeo":"Imagem")+" + texto</b> abre o WhatsApp já com o arquivo e a mensagem com o nome; é só escolher o cliente e enviar":""}.</p>
    <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><input type="text" id="csQ" placeholder="Buscar cliente" style="flex:1;min-width:0"><button class="chip" id="csFalta" type="button" aria-pressed="true">Só quem falta</button></div>
    <div id="csProg" style="font-size:13px;color:var(--muted);margin-bottom:4px"></div>
    <div id="csList"></div>`;
@@ -1705,12 +1705,20 @@ async function openCampSend(id){const c=(MEM.camps||[]).find(x=>x.id===id);if(!c
       if(!navigator.share){toast("Use pelo celular: no computador não dá para compartilhar direto.");return}
       await navigator.share(data)}catch(e){if(e&&e.name!=="AbortError")toast("Não foi possível compartilhar.")}};
 }
+function canShareFiles(){try{return!!(navigator.share&&navigator.canShare&&navigator.canShare({files:[new File(["x"],"x.jpg",{type:"image/jpeg"})]}))}catch(e){return false}}
+async function campShareOne(cid){const c=(MEM.camps||[]).find(x=>x.id===state.campSend),cl=cliById(cid);if(!c||!cl)return;
+  let m=null;try{m=await campMedia(c)}catch(e){}
+  if(!m){toast("A mídia ainda está carregando. Tente de novo em instantes.");return}
+  const nome=cl.n.split(" ")[0];toast(`No WhatsApp, procure ${nome} e envie.`);
+  try{await navigator.share({files:[m.file],text:campText(c,cl)});
+    await fs.doc("campanhas/"+c.id).update({["enviados."+cid]:campYear()})}
+  catch(e){if(e&&e.name!=="AbortError")toast("Não foi possível compartilhar.")}}
 function renderCampSendList(){const c=(MEM.camps||[]).find(x=>x.id===state.campSend);if(!c||!$("csList"))return;const y=campYear(),q=(state.campQ||"").trim().toLowerCase();
   const wa=clients().filter(x=>waNumber(x.tel)).sort((a,b)=>a.n.localeCompare(b.n)),pr=campProg(c);
   $("csProg").innerHTML=`<b style="color:var(--fg)">${pr.sent}</b> de ${pr.tot} clientes com WhatsApp já receberam${pr.tot&&pr.sent===pr.tot?" 🎉":""}`;
   const L=wa.filter(x=>(!q||x.n.toLowerCase().includes(q))&&(!state.campFalta||(c.enviados||{})[x.id]!==y));
   $("csList").innerHTML=L.length?L.slice(0,300).map(x=>{const ok=(c.enviados||{})[x.id]===y;
-    return`<div class="kl-row"><div class="kl-name" style="cursor:default"><b>${ok?"✓ ":""}${esc(x.n)}</b><small>${esc(x.tel)}</small></div><a class="wa sm${ok?" sent":""}" href="https://wa.me/${waNumber(x.tel)}?text=${encodeURIComponent(campText(c,x))}" target="_blank" rel="noopener" data-campsent="${x.id}">${WA_ICON}${ok?"De novo":"Enviar"}</a></div>`}).join("")
+    return`<div class="kl-row"><div class="kl-name" style="cursor:default"><b>${ok?"✓ ":""}${esc(x.n)}</b><small>${esc(x.tel)}</small></div>${c.mime&&canShareFiles()?`<button class="btn primary cp-b" data-campshare="${x.id}" type="button">📤 ${c.mime.startsWith("video")?"Vídeo":"Imagem"} + texto</button>`:""}<a class="wa sm${ok?" sent":""}" href="https://wa.me/${waNumber(x.tel)}?text=${encodeURIComponent(campText(c,x))}" target="_blank" rel="noopener" data-campsent="${x.id}">${WA_ICON}${ok?"De novo":(c.mime&&canShareFiles()?"Só texto":"Enviar")}</a></div>`}).join("")
     :`<div class="empty" style="padding:12px 6px">${state.campFalta?"Todos já receberam! 🎉":"Nenhum cliente encontrado."}</div>`}
 function renderAniv(){const t=todayISO(),y=t.slice(0,4);
   const L=clients().map(c=>({c,a:anivInfo(c,t)})).filter(x=>x.a&&(x.a.mesmoMes||x.a.dias<=7)).filter(x=>!(x.a.mesmoMes&&x.a.dias>300&&x.a.dias>7))
@@ -1952,6 +1960,7 @@ document.addEventListener("click",async ev=>{
   if(t&&t.dataset.campnew){openCampEdit(null,t.dataset.campnew);return}
   if(t&&t.dataset.campedit){openCampEdit(t.dataset.campedit);return}
   if(t&&t.dataset.campsend){openCampSend(t.dataset.campsend);return}
+  if(t&&t.dataset.campshare){campShareOne(t.dataset.campshare);return}
   if(t&&t.dataset.ckpi){openKpiList(t.dataset.ckpi);return}
   if(t&&t.id==="freeTicker"){openKpiList("gratis");return}
   if(t&&t.dataset.kopen){openClient(t.dataset.kopen);return}
