@@ -1935,11 +1935,11 @@ function vozPt(){try{const vs=window.speechSynthesis?speechSynthesis.getVoices()
 function falarClip(){SND.via="gravada";if(!SND.ctx||!SND.clip)return false;try{const s=SND.ctx.createBufferSource(),g=SND.ctx.createGain();g.gain.value=1.4;s.buffer=SND.clip;s.connect(g);g.connect(SND.ctx.destination);s.start();return true}catch(e){return false}}
 function falarAparelho(txt){const v=vozPt();if(!v)return false;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang="pt-BR";u.rate=.95;u.voice=v;speechSynthesis.speak(u);SND.via="do aparelho";return true}catch(e){return false}}
 function falarOnline(txt,falhou){const el=SND.el||(SND.el=new Audio());let ok=false,fim=false;
-  const desiste=()=>{if(ok||fim)return;fim=true;el.onplaying=el.onerror=null;try{el.pause()}catch(e){}falhou()};
-  el.onplaying=()=>{ok=true;SND.via="online"};el.onerror=desiste;setTimeout(desiste,4000);
+  const desiste=(why)=>{if(ok||fim)return;fim=true;SND.err=typeof why==="string"?why:(why&&why.name==="NotAllowedError"?"bloqueado pelo navegador":(el.error?"erro ao carregar ("+el.error.code+")":"falhou"));el.onplaying=el.onerror=null;try{el.pause()}catch(e){}falhou()};
+  el.onplaying=()=>{ok=true;SND.via="online"};el.onerror=desiste;setTimeout(()=>desiste("demorou demais"),7000);
   try{el.volume=1;el.src="https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=pt-BR&ttsspeed=0.9&q="+encodeURIComponent(txt);const p=el.play();if(p&&p.catch)p.catch(desiste)}catch(e){desiste()}}
 function falar(txt){if(!SND.voz)return;if(!navigator.onLine){if(!falarAparelho(txt))falarClip();return}
-  falarOnline(txt,()=>{if(!falarAparelho(txt))falarClip();vozInfo()});setTimeout(vozInfo,4500)}
+  falarOnline(txt,()=>{if(!falarAparelho(txt))falarClip();vozInfo()});setTimeout(vozInfo,7500)}
 function vozInfo(){const b=$("tvVoz");if(b&&SND.via)b.title="Voz em uso: "+SND.via}
 const TVPREV={w:null,a:null};
 function tvSounds(){const f=filaToday(),w=new Set(f.items.filter(x=>x.st==="w").map(x=>x.id)),A=f.items.filter(x=>x.st==="a"),a=new Set(A.map(x=>x.id));
@@ -2089,7 +2089,7 @@ document.addEventListener("click",async ev=>{
   if(t&&t.id==="tvClose"){closeTV();return}
   if(t&&t.id==="tvSom"){SND.som=!SND.som;try{localStorage.setItem("sholla-som",SND.som?"1":"0")}catch(e){}sndUnlock();tvCtlSync();if(SND.som)sndAdd();return}
   if(t&&t.id==="tvVoz"){SND.voz=!SND.voz;try{localStorage.setItem("sholla-voz",SND.voz?"1":"0")}catch(e){}sndUnlock();tvCtlSync();if(SND.voz)falar("Voz ligada.");return}
-  if(t&&t.id==="tvTest"){sndUnlock();falar("Gean, por favor, cadeira do Davi.");setTimeout(()=>{if(SND.via)toast("Voz usada: "+SND.via)},6500);return}
+  if(t&&t.id==="tvTest"){sndUnlock();falar("Gean, por favor, cadeira do Davi.");SND.err="";setTimeout(()=>{if(SND.via)toast("Voz usada: "+SND.via+(SND.via!=="online"&&SND.err?" · online: "+SND.err:""))},8500);return}
   {const a=ev.target.closest&&ev.target.closest("[data-campsent]");if(a&&state.campSend){fs.doc("campanhas/"+state.campSend).update({["enviados."+a.dataset.campsent]:campYear()}).catch(e=>toast("Não marcou: "+errMsg(e)))}}
   if(t&&t.id==="campNew"){openCampEdit(null,"outra");return}
   if(t&&t.dataset.campnew){openCampEdit(null,t.dataset.campnew);return}
