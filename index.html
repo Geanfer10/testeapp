@@ -1861,14 +1861,14 @@ function renderFila(){const card=$("filaCard");if(!card)return;const f=filaToday
   $("filaList").innerHTML=(A.length?`<div class="fl-sub">Na cadeira</div>`+A.map(x=>`<div class="fl-row at">${avHTML(barbByName(x.b)||{n:x.b},34)}<div class="fl-i"><b>${esc(x.c)}</b><small>${esc(x.b)}${x.s?" · "+esc(x.s):""} · há ${minsAgo(x.t1)}</small></div>
       ${ME.role==="owner"||x.b===me?`<button class="btn primary fl-b" data-fldone="${x.id}" type="button">Finalizar</button>`:""}</div>`).join(""):"")
     +(W.length?`<div class="fl-sub">Esperando${ME.role==="barber"&&me?` <span style="text-transform:none;letter-spacing:0;font-weight:600">· "Chamar" leva para a sua cadeira</span>`:ME.role==="owner"?` <span style="text-transform:none;letter-spacing:0;font-weight:600">· em "Chamar" você escolhe a cadeira</span>`:""}</div>`+W.map(({x,w},i)=>`<div class="fl-row"><span class="fl-pos">${i+1}º</span><div class="fl-i"><b>${esc(x.c)}</b><small>${x.s?esc(x.s)+" · ":""}${x.pref?"com "+esc(x.pref):"qualquer barbeiro"} · chegou há ${minsAgo(x.t0)}${w?" · ~"+w+" min":""}</small></div>
-      <button class="btn ghost fl-b" data-flcall="${x.id}" type="button" aria-label="Chamar ${esc(x.c)}">Chamar</button><button class="x" data-flrm="${x.id}" type="button" aria-label="Tirar ${esc(x.c)} da fila">×</button></div>${ME.role==="owner"&&FLPICK===x.id?`<div class="fl-pick"><span>Chamar ${esc(x.c.split(" ")[0])} para a cadeira de:</span>${[...bs].sort((p,q)=>(q.n===x.pref)-(p.n===x.pref)).map(b=>{const oc=A.find(a=>a.b===b.n);return `<button class="btn ${b.n===x.pref?"primary":"ghost"}" data-flto="${esc(b.n)}" data-flid="${x.id}" type="button">${avHTML(b,22)} ${esc(b.n)}${oc?`<small> · ocupado (${esc(oc.c.split(" ")[0])})</small>`:""}</button>`}).join("")}<button class="btn ghost" data-flpickx="1" type="button">Cancelar</button></div>`:""}`).join("")
+      <button class="btn ghost fl-b" data-flcall="${x.id}" type="button" aria-label="Chamar ${esc(x.c)}">${x.pref?"Chamar → "+esc(x.pref):"Chamar"}</button><button class="x" data-flrm="${x.id}" type="button" aria-label="Tirar ${esc(x.c)} da fila">×</button></div>${ME.role==="owner"&&FLPICK===x.id?`<div class="fl-pick"><span>Chamar ${esc(x.c.split(" ")[0])} para a cadeira de:</span>${[...bs].sort((p,q)=>(q.n===x.pref)-(p.n===x.pref)).map(b=>{const oc=A.find(a=>a.b===b.n);return `<button class="btn ${b.n===x.pref?"primary":"ghost"}" data-flto="${esc(b.n)}" data-flid="${x.id}" type="button">${avHTML(b,22)} ${esc(b.n)}${oc?`<small> · ocupado (${esc(oc.c.split(" ")[0])})</small>`:""}</button>`}).join("")}<button class="btn ghost" data-flpickx="1" type="button">Cancelar</button></div>`:""}`).join("")
      :`<div class="empty" style="padding:10px 4px">Ninguém esperando. Quando um cliente chegar, digite o nome e toque em <b>Pôr na fila</b>.</div>`);
 }
 async function filaAdd(){const n=$("flNome").value.trim();if(!n){$("flNome").focus();return}
   const c=clients().find(x=>x.n.toLowerCase()===n.toLowerCase());const it={id:"f"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),c:c?c.n:n,cid:c?c.id:"",s:$("flSv").value||"",pref:$("flPref").value||"",st:"w",t0:Date.now()};
   $("flNome").value="";$("flSv").value="";$("flPref").value="";
   await filaTx(st=>st.items.push(it));toast(it.c+" entrou na fila")}
-async function filaCall(id,bn){const bs=barbers(),b=ME.role==="barber"?bs.find(x=>x.id===ME.bid):(bn?bs.find(x=>x.n===bn):bs[state.barb]);if(!b)return;FLPICK=null;let it=null;
+async function filaCall(id,bn){const bs=barbers(),fi=filaToday().items.find(x=>x.id===id);if(!bn&&fi&&fi.pref&&bs.some(x=>x.n===fi.pref))bn=fi.pref;const b=bn?bs.find(x=>x.n===bn):ME.role==="barber"?bs.find(x=>x.id===ME.bid):bs[state.barb];if(!b)return;FLPICK=null;let it=null;
   await filaTx(st=>{st.items.forEach(x=>{if(x.st==="a"&&x.b===b.n){x.st="d";st.n++}});it=st.items.find(x=>x.id===id);if(it){it.st="a";it.b=b.n;it.t1=Date.now()}st.items=st.items.filter(x=>x.st!=="d")});
   if(it){toast(`${it.c} → cadeira do ${b.n}`);$("cliPick").value=it.c;renderCliPick()}}
 async function filaDone(id){let it=null;await filaTx(st=>{it=st.items.find(x=>x.id===id);st.items=st.items.filter(x=>x.id!==id);if(it)st.n++});
@@ -2097,7 +2097,7 @@ document.addEventListener("click",async ev=>{
     return}
   if(t&&t.id==="ktOpen"){ev.preventDefault();openKT();return}
   if(t&&t.id==="flAdd"){filaAdd();return}
-  if(t&&t.dataset.flcall){if(ME.role==="owner"&&barbers().length>1){FLPICK=FLPICK===t.dataset.flcall?null:t.dataset.flcall;renderFila()}else filaCall(t.dataset.flcall);return}
+  if(t&&t.dataset.flcall){const fi=filaToday().items.find(x=>x.id===t.dataset.flcall);if(fi&&fi.pref&&barbers().some(x=>x.n===fi.pref)){filaCall(fi.id);return}if(ME.role==="owner"&&barbers().length>1){FLPICK=FLPICK===t.dataset.flcall?null:t.dataset.flcall;renderFila()}else filaCall(t.dataset.flcall);return}
   if(t&&t.dataset.flto){filaCall(t.dataset.flid,t.dataset.flto);return}
   if(t&&t.dataset.flpickx){FLPICK=null;renderFila();return}
   if(t&&t.dataset.fldone){filaDone(t.dataset.fldone);return}
