@@ -487,6 +487,9 @@ nav.tabs .nb{position:absolute;top:6px;left:calc(50% + 7px);width:9px;height:9px
 .kt-ok{width:110px;height:110px;border-radius:50%;background:var(--in);color:#0e2a1b;font-size:64px;font-weight:800;display:flex;align-items:center;justify-content:center}
 .kt-pos{font-family:var(--f-display);font-size:1.6em;color:var(--accent)}.kt-sub{font-size:20px!important}
 .kt-exit{position:fixed;right:12px;bottom:12px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--muted);opacity:.35;font-size:18px;cursor:pointer}
+.dev-b{display:inline-block;margin-left:6px;font-size:9px;font-weight:800;letter-spacing:.06em;padding:2px 6px;border-radius:6px;background:var(--warn);color:#141311;vertical-align:middle}
+.kt-dev{align-self:center;display:inline-flex;align-items:center;gap:8px;margin-bottom:10px;padding:6px 14px;border-radius:999px;border:1px solid var(--warn);color:var(--warn);font-size:13px;font-weight:800;letter-spacing:.08em}
+.kt-dev i{width:8px;height:8px;border-radius:50%;background:var(--warn);animation:tkBlink 1s steps(2,start) infinite}
 </style>
 </head><body>
 <div class="inst-ov" id="instOv" hidden><div class="inst-card" role="dialog" aria-modal="true" aria-labelledby="instT"><h3 id="instT">Instalar o app</h3><div id="instBody"></div><button class="btn primary" id="instClose" type="button">Entendi</button></div></div>
@@ -540,7 +543,7 @@ nav.tabs .nb{position:absolute;top:6px;left:calc(50% + 7px);width:9px;height:9px
 <section class="view" id="v-lancar">
     <button class="ticker" id="freeTicker" type="button" hidden aria-label="Clientes com corte grátis liberado"><span class="tk-tag"><i class="tk-dot"></i><b class="tk-n" id="freeN">0</b><span id="freeLbl">CORTE GRÁTIS</span></span><span class="tk-win"><span class="tk-run" id="freeRun"></span></span></button>
     <details class="card fila" id="filaCard" open>
-      <summary><span class="fl-h">FILA DE ESPERA</span><span class="fl-n" id="filaN"></span><button class="btn ghost fl-tv owner-only" id="ktOpen" type="button">🧾 Totem</button><button class="btn ghost fl-tv" id="tvOpen" type="button" style="margin-left:0">📺 Modo TV</button></summary>
+      <summary><span class="fl-h">FILA DE ESPERA</span><span class="fl-n" id="filaN"></span><button class="btn ghost fl-tv owner-only" id="ktOpen" type="button" title="Em desenvolvimento">🧾 Totem <span class="dev-b">EM DESENVOLVIMENTO</span></button><button class="btn ghost fl-tv" id="tvOpen" type="button" style="margin-left:0">📺 Modo TV</button></summary>
       <div class="fl-add">
         <input type="text" id="flNome" placeholder="Nome de quem chegou" autocomplete="off" list="flSug" maxlength="40">
         <datalist id="flSug"></datalist>
@@ -789,6 +792,10 @@ nav.tabs .nb{position:absolute;top:6px;left:calc(50% + 7px);width:9px;height:9px
         <li><b>Mensalidade pelo WhatsApp</b><span>Aviso de vencimento com a chave Pix e registro de “recebi”.</span></li>
         <li><b>Painel do clube</b><span>Receita fixa do mês, assinantes em dia e atrasados.</span></li>
       </ul>
+      <h3 style="margin-top:14px">Também em desenvolvimento</h3>
+      <ul class="wip-list">
+        <li><b>Totem de autoatendimento</b><span>O cliente coloca o nome, o barbeiro e o serviço num tablet e entra sozinho na fila que aparece na TV. Já dá para testar pelo botão “🧾 Totem” no quadro da fila.</span></li>
+      </ul>
     </div>
     <div class="card">
       <h3>Prévia de um plano <small style="text-transform:none;letter-spacing:0;font-weight:500">· exemplo</small></h3>
@@ -924,6 +931,7 @@ nav.tabs .nb{position:absolute;top:6px;left:calc(50% + 7px);width:9px;height:9px
 <input type="file" id="fotoIn" accept="image/*" hidden>
 <input type="file" id="campFile" accept="image/*,video/*" hidden>
 <div class="kt" id="kt" hidden>
+  <div class="kt-dev"><i></i>EM DESENVOLVIMENTO · versão de teste do autoatendimento</div>
   <div class="kt-top"><img src="icon-192.png" alt=""><div><small>BARBEARIA</small><b>SHOLLA</b></div><span class="kt-wait" id="ktWait"></span></div>
   <div class="kt-body" id="ktBody"></div>
   <button class="kt-exit" id="ktExit" type="button" aria-label="Sair do modo totem">⚙</button>
