@@ -520,6 +520,7 @@ nav.tabs .nb{position:absolute;top:6px;left:calc(50% + 7px);width:9px;height:9px
       <label id="aPass2Wrap" hidden style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--muted);font-weight:600">Repita a senha<input type="password" id="aPass2" autocomplete="new-password"></label>
       <button class="btn primary" id="aOwnerGo">Entrar</button>
       <p class="err" id="aOwnerErr"></p>
+      <button class="linkbtn" id="aForgot">Esqueci minha senha</button>
       <button class="linkbtn" id="aInvite">Recebi um convite de responsável: criar minha senha</button>
       <button class="linkbtn" id="aOwnerBack">← Voltar para os barbeiros</button>
     </div>
@@ -2149,6 +2150,10 @@ $("ncAdd").onclick=()=>{const n=$("ncName").value.trim();if(!n){toast("Digite o 
 $("barbAdd").onclick=()=>{readDraft();draft.barbers.push({id:newId("b"),n:"",p:40});drawAjustes();$("bn"+(draft.barbers.length-1)).focus()};
 $("svcAdd").onclick=()=>{readDraft();draft.services.push({n:"",v:0});drawAjustes();$("sn"+(draft.services.length-1)).focus()};
 $("discVal").addEventListener("input",()=>renderDisc());
+$("aForgot").onclick=async()=>{const em=($("aEmail").value||"").trim().toLowerCase();if(!em||!em.includes("@")){$("aOwnerErr").textContent="Digite o seu e-mail acima e toque de novo em “Esqueci minha senha”.";$("aEmail").focus();return}
+  $("aForgot").disabled=true;try{auth.languageCode="pt";await auth.sendPasswordResetEmail(em);$("aOwnerErr").style.color="var(--in)";$("aOwnerErr").textContent="Pronto! Enviamos um link para "+em+" para criar uma nova senha. Olhe também a caixa de spam."}
+  catch(e){$("aOwnerErr").style.color="";$("aOwnerErr").textContent=(e&&e.code||"").includes("user-not-found")?"Esse e-mail não tem conta no app.":"Não foi possível enviar: "+errMsg(e)}
+  $("aForgot").disabled=false};
 $("flNome").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();filaAdd()}});
 document.addEventListener("keydown",e=>{if(!ktOn()||e.key!=="Enter")return;if(e.target.id==="ktNome"){e.preventDefault();const b=document.querySelector('[data-kt="nome"]');b&&b.click()}if(e.target.id==="ktPin"){e.preventDefault();ktExitTry()}});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&tvOpen())closeTV()});
