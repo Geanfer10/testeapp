@@ -1938,7 +1938,7 @@ function falarClip(){SND.via="gravada";if(!SND.ctx||!SND.clip)return false;try{c
 function falarAparelho(txt){const v=vozPt();if(!v)return false;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang="pt-BR";u.rate=.95;u.voice=v;speechSynthesis.speak(u);SND.via="do aparelho";return true}catch(e){return false}}
 function falarOnline(txt,falhou){const el=SND.el||(SND.el=new Audio());let ok=false,fim=false;
   const desiste=(why)=>{if(ok||fim)return;fim=true;SND.err=typeof why==="string"?why:(why&&why.name==="NotAllowedError"?"bloqueado pelo navegador":(el.error?"erro ao carregar ("+el.error.code+")":"falhou"));el.onplaying=el.onerror=null;try{el.pause()}catch(e){}falhou()};
-  el.onplaying=()=>{ok=true;SND.via="online"};el.onerror=desiste;setTimeout(()=>desiste("demorou demais"),7000);
+  el.onplaying=()=>{ok=true;SND.via="online (a do tablet)";vozInfo()};el.onerror=desiste;setTimeout(()=>desiste("demorou demais"),7000);
   try{el.volume=1;el.src="https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=pt-BR&ttsspeed=0.9&q="+encodeURIComponent(txt);const p=el.play();if(p&&p.catch)p.catch(desiste)}catch(e){desiste()}}
 function vSlug(w){return String(w||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z]/g,"")}
 const VBUF={};
@@ -1947,10 +1947,12 @@ function vLoad(path){if(path in VBUF)return VBUF[path];VBUF[path]=(async()=>{try
   VBUF[path].then(x=>{if(!x)delete VBUF[path]});return VBUF[path]}
 function vPlay(bufs){const c=SND.ctx;if(!c)return false;let t=c.currentTime+.05;bufs.forEach(b=>{const s=c.createBufferSource(),g=c.createGain();g.gain.value=1.3;s.buffer=b;s.connect(g);g.connect(c.destination);s.start(t);t+=b.duration+.04});return true}
 async function falarChamada(nome,barb){if(!SND.voz)return;sndUnlock();const txt=`${nome}, por favor, cadeira do ${barb}.`;
-  const [bn,bb]=await Promise.all([vLoad("n/"+vSlug(nome)),vLoad("b/"+vSlug(barb))]);
-  if(bn){if(vPlay(bb?[bn,bb]:[bn])){SND.via="feminina do app";vozInfo();return}}
-  const resto=async()=>{const bp=await vLoad("prox");if(bp&&vPlay(bb?[bp,bb]:[bp])){SND.via="feminina do app (sem o nome)";vozInfo();return}if(!falarAparelho(txt))falarClip();vozInfo()};
-  if(navigator.onLine&&!SND.onBad)falarOnline(txt,()=>{SND.onBad=true;resto()});else resto()}
+  const pn=vLoad("n/"+vSlug(nome)),pb=vLoad("b/"+vSlug(barb));
+  const app=async()=>{const [bn,bb]=await Promise.all([pn,pb]);
+    if(bn&&vPlay(bb?[bn,bb]:[bn])){SND.via="gravada do app";vozInfo();return}
+    const bp=await vLoad("prox");if(bp&&vPlay(bb?[bp,bb]:[bp])){SND.via="gravada do app (sem o nome)";vozInfo();return}
+    if(!falarAparelho(txt))falarClip();vozInfo()};
+  if(navigator.onLine&&!SND.onBad)falarOnline(txt,()=>{SND.onBad=true;app()});else app()}
 function falar(txt){if(!SND.voz)return;if(!navigator.onLine){if(!falarAparelho(txt))falarClip();return}
   falarOnline(txt,()=>{if(!falarAparelho(txt))falarClip();vozInfo()});setTimeout(vozInfo,7500)}
 function vozInfo(){const b=$("tvVoz");if(b&&SND.via)b.title="Voz em uso: "+SND.via}
@@ -2104,7 +2106,7 @@ document.addEventListener("click",async ev=>{
   if(t&&t.id==="tvClose"){closeTV();return}
   if(t&&t.id==="tvSom"){SND.som=!SND.som;try{localStorage.setItem("sholla-som",SND.som?"1":"0")}catch(e){}sndUnlock();tvCtlSync();if(SND.som)sndAdd();return}
   if(t&&t.id==="tvVoz"){SND.voz=!SND.voz;try{localStorage.setItem("sholla-voz",SND.voz?"1":"0")}catch(e){}sndUnlock();tvCtlSync();if(SND.voz)falarChamada("Gean","Davi");return}
-  if(t&&t.id==="tvTest"){sndUnlock();SND.err="";SND.onBad=false;SND.via="";falarChamada("Gean","Davi");setTimeout(()=>{if(SND.via)toast("Voz usada: "+SND.via+(SND.via!=="online"&&SND.err?" · online: "+SND.err:""))},8500);return}
+  if(t&&t.id==="tvTest"){sndUnlock();SND.err="";SND.onBad=false;SND.via="";falarChamada("Gean","Davi");setTimeout(()=>{if(SND.via)toast("Voz usada: "+SND.via+(SND.err&&!/^online/.test(SND.via)?" · a online falhou: "+SND.err:""))},8500);return}
   {const a=ev.target.closest&&ev.target.closest("[data-campsent]");if(a&&state.campSend){fs.doc("campanhas/"+state.campSend).update({["enviados."+a.dataset.campsent]:campYear()}).catch(e=>toast("Não marcou: "+errMsg(e)))}}
   if(t&&t.id==="campNew"){openCampEdit(null,"outra");return}
   if(t&&t.dataset.campnew){openCampEdit(null,t.dataset.campnew);return}
