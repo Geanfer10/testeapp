@@ -418,8 +418,9 @@ nav.tabs .nb{position:absolute;top:6px;left:calc(50% + 7px);width:9px;height:9px
 .fl-b{min-height:38px!important;padding:6px 12px!important;font-size:13px;flex:none}
 .tvwrap{position:fixed;inset:0;z-index:100;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .tvwrap[hidden]{display:none}
-.tv-x{position:fixed;top:12px;right:12px;z-index:101;background:rgba(40,40,40,.8);color:#ddd;border:1px solid #444;border-radius:10px;padding:8px 12px;font:700 13px var(--f-body);cursor:pointer;opacity:.25}
-.tv-x:hover{opacity:1}
+.tv-ctl{position:fixed;top:12px;right:12px;z-index:101;display:flex;gap:6px;opacity:.3;transition:opacity .2s}
+.tv-ctl:hover,.tv-ctl:focus-within{opacity:1}
+.tv-ctl button{background:rgba(40,40,40,.85);color:#ddd;border:1px solid #444;border-radius:10px;padding:8px 12px;font:700 13px var(--f-body);cursor:pointer}
 .tv{flex:none;width:1920px;height:1080px;transform-origin:center;background:radial-gradient(1200px 700px at 80% -10%,rgba(212,166,74,.10),transparent 60%),#141311;color:#F2EEE6;display:grid;grid-template-rows:auto 1fr auto;padding:44px 56px 0;gap:30px;font-family:var(--f-body);--muted:#A39B8E;--accent:#D4A64A;--in:#5BC48E}
 .tv-h{display:flex;align-items:center;gap:22px}.tv-h img{width:92px;height:92px;border-radius:50%}
 .tv-brand small{display:block;font-size:18px;letter-spacing:.3em;color:var(--muted);font-weight:700}.tv-brand b{display:block;font-family:var(--f-display);font-size:64px;line-height:.95;letter-spacing:.03em}
@@ -946,7 +947,7 @@ nav.tabs .nb{position:absolute;top:6px;left:calc(50% + 7px);width:9px;height:9px
       <div class="tv-sum"><div><small>Esperando</small><b id="tvSW">0</b></div><div><small>Espera média</small><b id="tvSA">0 min</b></div><div><small>Atendidos hoje</small><b id="tvSD">0</b></div></div></section>
   </div>
   <footer class="tv-f"><span class="tv-tag">SHOLLA</span><div style="flex:1;min-width:0;overflow:hidden"><div class="tv-run" id="tvRun"></div></div></footer>
-</div><button class="tv-x" id="tvClose" type="button" aria-label="Sair do modo TV">✕ Sair</button></div>
+</div><div class="tv-ctl"><button id="tvSom" type="button" aria-pressed="true" title="Som ao entrar e ao chamar">🔊 Som</button><button id="tvVoz" type="button" aria-pressed="true" title="Falar o nome ao chamar">🗣 Voz</button><button id="tvTest" type="button">▶ Testar</button><button class="tv-x2" id="tvClose" type="button" aria-label="Sair do modo TV">✕ Sair</button></div></div>
 <div class="sheet-bg" id="sheetBg" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="shTitle"><div class="grab"></div>
   <header><h2 id="shTitle" style="text-transform:capitalize"></h2><button class="x" id="shClose" aria-label="Fechar">×</button></header>
   <div id="shBody"></div></div></div>
@@ -1902,7 +1903,7 @@ function renderKT(){if(!ktOn())return;$("ktWait").textContent=ktWaitTxt();const 
   $("ktBody").innerHTML=h;const f=$("ktNome")||$("ktPin");if(f)setTimeout(()=>f.focus(),50)}
 async function ktAdd(){const n=KT.nome.trim();const c=clients().find(x=>x.n.toLowerCase()===n.toLowerCase());
   const it={id:"f"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),c:c?c.n:n,cid:c?c.id:"",s:KT.sv,pref:KT.pref,st:"w",t0:Date.now(),src:"totem"};KT.id=it.id;
-  await filaTx(st=>st.items.push(it));KT.step=4;renderKT();clearTimeout(KT.timer);KT.timer=setTimeout(()=>{if(ktOn()&&KT.step===4){KT.step=0;KT.nome="";renderKT()}},12000)}
+  await filaTx(st=>st.items.push(it));KT.step=4;renderKT();if(SND.som)sndOk();clearTimeout(KT.timer);KT.timer=setTimeout(()=>{if(ktOn()&&KT.step===4){KT.step=0;KT.nome="";renderKT()}},12000)}
 let ktLock=null;
 async function openKT(){$("kt").hidden=false;KT.step=0;KT.nome="";try{localStorage.setItem("sholla-totem","1")}catch(e){}renderKT();
   try{const el=document.documentElement,pr=(el.requestFullscreen||el.webkitRequestFullscreen||function(){}).call(el);if(pr&&pr.catch)pr.catch(()=>{})}catch(e){}
@@ -1913,10 +1914,31 @@ async function ktExitTry(){const p=($("ktPin").value||"").trim();if(!p)return;le
   else{try{const sec=(firebase.apps.find(a=>a.name==="sec"))||firebase.initializeApp(FB_CFG,"sec");const cr=await sec.auth().signInWithEmailAndPassword(ME.email,p);ok=!!(cr.user&&cr.user.uid===ME.uid);try{await sec.auth().signOut()}catch(e){}}catch(e){ok=false}}
   if(ok)closeKT();else{$("ktPinMsg").textContent="Senha incorreta.";$("ktPin").value=""}}
 document.addEventListener("visibilitychange",async()=>{if(ktOn()&&document.visibilityState==="visible"&&navigator.wakeLock){try{ktLock=await navigator.wakeLock.request("screen")}catch(e){}}});
+/* ---------- sons da fila ---------- */
+const SND={ctx:null,som:true,voz:true};
+try{SND.som=localStorage.getItem("sholla-som")!=="0";SND.voz=localStorage.getItem("sholla-voz")!=="0"}catch(e){}
+function sndUnlock(){try{if(!SND.ctx){const C=window.AudioContext||window.webkitAudioContext;if(C)SND.ctx=new C()}if(SND.ctx&&SND.ctx.state==="suspended")SND.ctx.resume()}catch(e){}
+  try{if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(" ");u.volume=0;speechSynthesis.speak(u)}}catch(e){}}
+function tone(f,t0,dur,vol,type){const c=SND.ctx;if(!c)return;const o=c.createOscillator(),g=c.createGain();o.type=type||"sine";o.frequency.value=f;
+  g.gain.setValueAtTime(0,c.currentTime+t0);g.gain.linearRampToValueAtTime(vol,c.currentTime+t0+.02);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+t0+dur);
+  o.connect(g);g.connect(c.destination);o.start(c.currentTime+t0);o.stop(c.currentTime+t0+dur+.05)}
+function sndAdd(){if(!SND.som||!SND.ctx)return;tone(880,0,.35,.25);tone(1320,.12,.45,.18)}
+function sndCall(){if(!SND.som||!SND.ctx)return;[[659,0],[831,.18],[988,.36],[1319,.56]].forEach(([f,t])=>{tone(f,t,.9,.28);tone(f*2,t,.5,.05,"triangle")})}
+function sndOk(){sndUnlock();if(!SND.ctx)return;tone(784,0,.25,.2);tone(1175,.1,.4,.18)}
+function falar(txt){if(!SND.voz||!window.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang="pt-BR";u.rate=.95;u.pitch=1;
+  const v=speechSynthesis.getVoices().find(v=>/pt[-_]BR/i.test(v.lang))||speechSynthesis.getVoices().find(v=>/^pt/i.test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
+const TVPREV={w:null,a:null};
+function tvSounds(){const f=filaToday(),w=new Set(f.items.filter(x=>x.st==="w").map(x=>x.id)),A=f.items.filter(x=>x.st==="a"),a=new Set(A.map(x=>x.id));
+  if(TVPREV.w===null){TVPREV.w=w;TVPREV.a=a;return}
+  const novosA=A.filter(x=>!TVPREV.a.has(x.id)),novosW=[...w].filter(id=>!TVPREV.w.has(id));
+  if(novosA.length){sndCall();const x=novosA[novosA.length-1];setTimeout(()=>falar(`${x.c.split(" ")[0]}, por favor, cadeira do ${x.b}.`),1400)}
+  else if(novosW.length)sndAdd();
+  TVPREV.w=w;TVPREV.a=a}
+function tvCtlSync(){$("tvSom").setAttribute("aria-pressed",SND.som);$("tvSom").textContent=SND.som?"🔊 Som":"🔇 Som";$("tvVoz").setAttribute("aria-pressed",SND.voz);$("tvVoz").textContent=SND.voz?"🗣 Voz":"🤐 Voz"}
 /* ---------- modo TV ---------- */
 function tvOpen(){return $("tvWrap")&&!$("tvWrap").hidden}
 function tvFit(){const s=Math.min(innerWidth/1920,innerHeight/1080);$("tv").style.transform=`scale(${s})`}
-function renderTV(){if(!tvOpen())return;const t=new Date(),f=filaToday(),bs=barbers(),now=Date.now(),W=filaWait();
+function renderTV(){if(!tvOpen())return;tvSounds();const t=new Date(),f=filaToday(),bs=barbers(),now=Date.now(),W=filaWait();
   $("tvClk").textContent=t.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});$("tvDt").textContent=t.toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"});
   const mm=ms=>{const m=Math.max(0,Math.floor(ms/60000)),x=Math.max(0,Math.floor(ms/1000)%60);return pad(m)+":"+pad(x)};
   const html=bs.map(b=>{const a=f.items.find(x=>x.st==="a"&&x.b===b.n);
@@ -1931,7 +1953,7 @@ function renderTV(){if(!tvOpen())return;const t=new Date(),f=filaToday(),bs=barb
   $("tvSA").textContent=(W.length?Math.round(W.reduce((a,b)=>a+b.w,0)/W.length):0)+" min";$("tvSD").textContent=f.n;
   if(!$("tvRun").innerHTML){const f2=fid(),ms=[`🎁 Complete ${f2.meta} cortes e ganhe 1 grátis — pergunte pelo seu cartão fidelidade`,"🎂 Aniversariante do mês ganha desconto","💈 Pix, débito e crédito","⭐ Em breve: Clube Sholla, planos mensais de corte"];
     const h=ms.map(m=>`<span>${m}</span>`).join("");$("tvRun").innerHTML=h+h}}
-function openTV(){$("tvWrap").hidden=false;tvFit();renderTV();try{const el=document.documentElement,pr=(el.requestFullscreen||el.webkitRequestFullscreen||function(){}).call(el);if(pr&&pr.catch)pr.catch(()=>{})}catch(e){}}
+function openTV(){sndUnlock();TVPREV.w=null;TVPREV.a=null;tvCtlSync();$("tvWrap").hidden=false;tvFit();renderTV();try{const el=document.documentElement,pr=(el.requestFullscreen||el.webkitRequestFullscreen||function(){}).call(el);if(pr&&pr.catch)pr.catch(()=>{})}catch(e){}}
 function closeTV(){$("tvWrap").hidden=true;try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}}
 addEventListener("resize",()=>{if(tvOpen())tvFit()});
 setInterval(()=>{if(tvOpen())renderTV();else if(state.view==="lancar"&&filaToday().items.length)renderFila()},1000);
@@ -2051,6 +2073,9 @@ document.addEventListener("click",async ev=>{
   if(t&&t.dataset.flrm){filaRm(t.dataset.flrm);return}
   if(t&&t.id==="tvOpen"){ev.preventDefault();openTV();return}
   if(t&&t.id==="tvClose"){closeTV();return}
+  if(t&&t.id==="tvSom"){SND.som=!SND.som;try{localStorage.setItem("sholla-som",SND.som?"1":"0")}catch(e){}sndUnlock();tvCtlSync();if(SND.som)sndAdd();return}
+  if(t&&t.id==="tvVoz"){SND.voz=!SND.voz;try{localStorage.setItem("sholla-voz",SND.voz?"1":"0")}catch(e){}sndUnlock();tvCtlSync();if(SND.voz)falar("Voz ligada.");return}
+  if(t&&t.id==="tvTest"){sndUnlock();sndCall();setTimeout(()=>falar("Gean, por favor, cadeira do Davi."),1400);return}
   {const a=ev.target.closest&&ev.target.closest("[data-campsent]");if(a&&state.campSend){fs.doc("campanhas/"+state.campSend).update({["enviados."+a.dataset.campsent]:campYear()}).catch(e=>toast("Não marcou: "+errMsg(e)))}}
   if(t&&t.id==="campNew"){openCampEdit(null,"outra");return}
   if(t&&t.dataset.campnew){openCampEdit(null,t.dataset.campnew);return}
