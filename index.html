@@ -459,6 +459,34 @@ nav.tabs .nb{position:absolute;top:6px;left:calc(50% + 7px);width:9px;height:9px
 .cp-pv{display:block;max-width:100%;max-height:300px;border-radius:12px;margin:0 auto 6px;background:#000}
 .cs-media{display:flex;flex-direction:column;align-items:center;margin-bottom:10px}
 .cs-acts{display:flex;flex-wrap:wrap;gap:8px}.cs-acts .btn{flex:1 1 160px}
+.kt{position:fixed;inset:0;z-index:120;background:radial-gradient(900px 600px at 80% -10%,rgba(212,166,74,.12),transparent 60%),var(--bg);color:var(--fg);display:flex;flex-direction:column;padding:20px clamp(16px,4vw,48px);overflow:auto}
+.kt[hidden]{display:none}
+.kt-top{display:flex;align-items:center;gap:14px}.kt-top img{width:58px;height:58px;border-radius:50%}
+.kt-top small{display:block;font-size:11px;letter-spacing:.3em;color:var(--muted);font-weight:700}.kt-top b{display:block;font-family:var(--f-display);font-size:34px;line-height:.95;letter-spacing:.03em}
+.kt-wait{margin-left:auto;font-size:15px;font-weight:700;color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:8px 14px;text-align:right}
+.kt-body{flex:1;display:flex;align-items:center;justify-content:center;padding:20px 0}
+.kt-hero{text-align:center;display:flex;flex-direction:column;align-items:center;gap:16px;max-width:760px;width:100%}
+.kt-hero h1{font-family:var(--f-display);font-size:clamp(56px,10vw,110px);letter-spacing:.03em;margin:0;line-height:.9}
+.kt-hero p{margin:0;font-size:clamp(18px,2.6vw,28px);color:var(--muted)}
+.kt-big{min-height:74px;padding:0 40px;border-radius:22px;border:0;background:var(--accent);color:var(--accent-fg);font:800 clamp(20px,2.8vw,30px) var(--f-body);cursor:pointer}
+.kt-sec{min-height:62px;padding:0 26px;border-radius:18px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:700 18px var(--f-body);cursor:pointer}
+.kt-stats{display:flex;gap:14px;margin-top:14px}.kt-stats div{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px 22px;min-width:180px}
+.kt-stats small{display:block;color:var(--muted);font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}.kt-stats b{font-family:var(--f-num);font-size:34px}
+.kt-step{width:100%;max-width:900px;display:flex;flex-direction:column;gap:16px}
+.kt-n{color:var(--accent);font-weight:800;letter-spacing:.12em;font-size:14px;text-transform:uppercase}
+.kt-step h2{font-family:var(--f-display);font-size:clamp(36px,6vw,64px);letter-spacing:.02em;margin:0;line-height:1}
+#ktNome,#ktPin{min-height:78px;font-size:30px;padding:0 22px;border-radius:20px}
+.kt-nav{display:flex;gap:12px;justify-content:space-between;margin-top:6px}
+.kt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px}
+.kt-grid.sv{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+.kt-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:190px;padding:18px;border-radius:24px;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer;font:inherit;text-align:center}
+.kt-card:active{transform:scale(.98)}.kt-card b{font-size:22px}.kt-card small{color:var(--muted);font-size:15px}
+.kt-card .av{box-shadow:0 0 0 3px var(--accent)}
+.kt-card.any{border-color:var(--accent);border-style:dashed}.kt-any{font-size:56px;line-height:1}
+.kt-card.sv{min-height:120px}.kt-card.sv small{font-family:var(--f-num);color:var(--accent);font-size:18px}
+.kt-ok{width:110px;height:110px;border-radius:50%;background:var(--in);color:#0e2a1b;font-size:64px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.kt-pos{font-family:var(--f-display);font-size:1.6em;color:var(--accent)}.kt-sub{font-size:20px!important}
+.kt-exit{position:fixed;right:12px;bottom:12px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--muted);opacity:.35;font-size:18px;cursor:pointer}
 </style>
 </head><body>
 <div class="inst-ov" id="instOv" hidden><div class="inst-card" role="dialog" aria-modal="true" aria-labelledby="instT"><h3 id="instT">Instalar o app</h3><div id="instBody"></div><button class="btn primary" id="instClose" type="button">Entendi</button></div></div>
@@ -512,7 +540,7 @@ nav.tabs .nb{position:absolute;top:6px;left:calc(50% + 7px);width:9px;height:9px
 <section class="view" id="v-lancar">
     <button class="ticker" id="freeTicker" type="button" hidden aria-label="Clientes com corte grátis liberado"><span class="tk-tag"><i class="tk-dot"></i><b class="tk-n" id="freeN">0</b><span id="freeLbl">CORTE GRÁTIS</span></span><span class="tk-win"><span class="tk-run" id="freeRun"></span></span></button>
     <details class="card fila" id="filaCard" open>
-      <summary><span class="fl-h">FILA DE ESPERA</span><span class="fl-n" id="filaN"></span><button class="btn ghost fl-tv" id="tvOpen" type="button">📺 Modo TV</button></summary>
+      <summary><span class="fl-h">FILA DE ESPERA</span><span class="fl-n" id="filaN"></span><button class="btn ghost fl-tv owner-only" id="ktOpen" type="button">🧾 Totem</button><button class="btn ghost fl-tv" id="tvOpen" type="button" style="margin-left:0">📺 Modo TV</button></summary>
       <div class="fl-add">
         <input type="text" id="flNome" placeholder="Nome de quem chegou" autocomplete="off" list="flSug" maxlength="40">
         <datalist id="flSug"></datalist>
@@ -895,6 +923,11 @@ nav.tabs .nb{position:absolute;top:6px;left:calc(50% + 7px);width:9px;height:9px
 
 <input type="file" id="fotoIn" accept="image/*" hidden>
 <input type="file" id="campFile" accept="image/*,video/*" hidden>
+<div class="kt" id="kt" hidden>
+  <div class="kt-top"><img src="icon-192.png" alt=""><div><small>BARBEARIA</small><b>SHOLLA</b></div><span class="kt-wait" id="ktWait"></span></div>
+  <div class="kt-body" id="ktBody"></div>
+  <button class="kt-exit" id="ktExit" type="button" aria-label="Sair do modo totem">⚙</button>
+</div>
 <div class="tvwrap" id="tvWrap" hidden><div class="tv" id="tv">
   <header class="tv-h"><img src="icon-192.png" alt=""><div class="tv-brand"><small>BARBEARIA</small><b>SHOLLA</b></div>
     <div class="tv-clock"><b id="tvClk">--:--</b><small id="tvDt"></small></div></header>
@@ -977,7 +1010,8 @@ function startData(){
     refresh()},err=>console.warn(err)));
   subs.push(fs.collection("clientes").onSnapshot(snap=>{const all=snap.docs.map(d=>Object.assign({id:d.id},d.data()));
     const fd=all.find(c=>c.id==="_fila");MEM.fila=fd?{items:fd.items||[],dia:fd.dia||"",n:fd.n||0}:{items:[],dia:"",n:0};
-    MEM.clients=all.filter(c=>c.id.charAt(0)!=="_");refresh();if(tvOpen())renderTV()},err=>console.warn(err)));
+    MEM.clients=all.filter(c=>c.id.charAt(0)!=="_");refresh();if(tvOpen())renderTV();if(ktOn()&&(KT.step===0||KT.step===4))renderKT()},err=>console.warn(err)));
+  if(ME.role==="owner"){let ko=false;try{ko=localStorage.getItem("sholla-totem")==="1"}catch(e){}if(ko&&!ktOn())setTimeout(openKT,600)}
   if(ME.role==="owner")subs.push(fs.collection("campanhas").onSnapshot(snap=>{MEM.camps=snap.docs.map(d=>Object.assign({id:d.id},d.data()));MEM.campErr=false;if(state.view==="retorno")renderCamp();if(state.campSend)renderCampSendList()},
     err=>{console.warn(err);MEM.campErr=true;MEM.camps=[];if(state.view==="retorno")renderCamp()}));
   subscribeMonth();
@@ -1828,6 +1862,48 @@ async function filaCall(id){const bs=barbers(),b=ME.role==="barber"?bs.find(x=>x
 async function filaDone(id){let it=null;await filaTx(st=>{it=st.items.find(x=>x.id===id);st.items=st.items.filter(x=>x.id!==id);if(it)st.n++});
   if(it){$("cliPick").value=it.c;renderCliPick();const bi=barbers().findIndex(b=>b.n===it.b);if(bi>=0&&ME.role!=="barber"){state.barb=bi}renderLancar();toast(`${it.c} finalizado. Agora toque no serviço para lançar.`)}}
 async function filaRm(id){await filaTx(st=>{st.items=st.items.filter(x=>x.id!==id)})}
+/* ---------- modo totem (tablet do cliente) ---------- */
+const KT={step:0,nome:"",pref:"",sv:"",timer:null};
+function ktOn(){return $("kt")&&!$("kt").hidden}
+function ktIdle(){clearTimeout(KT.timer);KT.timer=setTimeout(()=>{if(ktOn()&&KT.step>0&&KT.step<4){KT.step=0;renderKT()}},90000)}
+function ktWaitTxt(){const W=filaWait();if(!W.length)return"Sem fila agora!";const last=W[W.length-1];return`${W.length} na fila · espera ~${last.w+svMin(last.x.s)} min`}
+function renderKT(){if(!ktOn())return;$("ktWait").textContent=ktWaitTxt();const bs=barbers(),sv=(state.cfg.services||[]).filter(x=>!x.prod);let h="";
+  if(KT.step===0){const W=filaWait();
+    h=`<div class="kt-hero"><h1>BEM-VINDO!</h1><p>Entre na fila para o seu atendimento.</p><button class="kt-big" data-kt="start" type="button">Entrar na fila ✂️</button>
+      <div class="kt-stats"><div><small>Pessoas esperando</small><b>${W.length}</b></div><div><small>Espera estimada</small><b>${W.length?"~"+(W[W.length-1].w+svMin(W[W.length-1].x.s))+" min":"agora"}</b></div></div></div>`}
+  else if(KT.step===1){h=`<div class="kt-step"><span class="kt-n">1 de 3</span><h2>Qual é o seu nome?</h2>
+      <input type="text" id="ktNome" maxlength="30" autocomplete="off" autocapitalize="words" placeholder="Digite seu nome" value="${esc(KT.nome)}">
+      <div class="kt-nav"><button class="kt-sec" data-kt="back" type="button">Voltar</button><button class="kt-big" data-kt="nome" type="button">Continuar →</button></div></div>`}
+  else if(KT.step===2){h=`<div class="kt-step"><span class="kt-n">2 de 3</span><h2>Com quem você quer cortar?</h2>
+      <div class="kt-grid">${bs.map(b=>`<button class="kt-card" data-ktb="${esc(b.n)}" type="button">${avHTML(b,96)}<b>${esc(b.n)}</b></button>`).join("")}
+      <button class="kt-card any" data-ktb="" type="button"><span class="kt-any">⚡</span><b>Qualquer um</b><small>o primeiro livre</small></button></div>
+      <div class="kt-nav"><button class="kt-sec" data-kt="back" type="button">Voltar</button></div></div>`}
+  else if(KT.step===3){h=`<div class="kt-step"><span class="kt-n">3 de 3</span><h2>Qual serviço?</h2>
+      <div class="kt-grid sv">${sv.map(x=>`<button class="kt-card sv" data-kts="${esc(x.n)}" type="button"><b>${esc(x.n)}</b><small>${brl(x.v)}</small></button>`).join("")}
+      <button class="kt-card sv" data-kts="" type="button"><b>Ainda não sei</b><small>escolho na cadeira</small></button></div>
+      <div class="kt-nav"><button class="kt-sec" data-kt="back" type="button">Voltar</button></div></div>`}
+  else if(KT.step===4){const W=filaWait(),pos=W.findIndex(x=>x.x.id===KT.id),me=W[pos];
+    h=`<div class="kt-hero done"><span class="kt-ok">✓</span><h1>PRONTO, ${esc(KT.nome.split(" ")[0].toUpperCase())}!</h1>
+      <p>Você é o <b class="kt-pos">${pos>=0?pos+1:"–"}º</b> da fila${KT.pref?" do "+esc(KT.pref):""}.</p>
+      <p class="kt-sub">${me?(me.w<=1?"Já já é a sua vez!":"Espera estimada: ~"+me.w+" min"):""} · Acompanhe seu nome na TV.</p>
+      <button class="kt-sec" data-kt="reset" type="button">Concluir</button></div>`}
+  else if(KT.step===9){h=`<div class="kt-step"><h2>Sair do modo totem</h2><p style="color:var(--muted);margin:0 0 10px">${ME.pinMes?"Digite a senha das abas (a mesma do Mês).":"Digite a senha da conta do dono (a do e-mail)."}</p>
+      <input type="password" id="ktPin" ${ME.pinMes?'inputmode="numeric"':""} autocomplete="off" placeholder="Senha"><p id="ktPinMsg" style="color:var(--out);min-height:20px;margin:6px 0"></p>
+      <div class="kt-nav"><button class="kt-sec" data-kt="reset" type="button">Cancelar</button><button class="kt-big" data-kt="exitok" type="button">Sair</button></div></div>`}
+  $("ktBody").innerHTML=h;const f=$("ktNome")||$("ktPin");if(f)setTimeout(()=>f.focus(),50)}
+async function ktAdd(){const n=KT.nome.trim();const c=clients().find(x=>x.n.toLowerCase()===n.toLowerCase());
+  const it={id:"f"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),c:c?c.n:n,cid:c?c.id:"",s:KT.sv,pref:KT.pref,st:"w",t0:Date.now(),src:"totem"};KT.id=it.id;
+  await filaTx(st=>st.items.push(it));KT.step=4;renderKT();clearTimeout(KT.timer);KT.timer=setTimeout(()=>{if(ktOn()&&KT.step===4){KT.step=0;KT.nome="";renderKT()}},12000)}
+let ktLock=null;
+async function openKT(){$("kt").hidden=false;KT.step=0;KT.nome="";try{localStorage.setItem("sholla-totem","1")}catch(e){}renderKT();
+  try{const el=document.documentElement,pr=(el.requestFullscreen||el.webkitRequestFullscreen||function(){}).call(el);if(pr&&pr.catch)pr.catch(()=>{})}catch(e){}
+  try{if(navigator.wakeLock)ktLock=await navigator.wakeLock.request("screen")}catch(e){}}
+function closeKT(){$("kt").hidden=true;try{localStorage.removeItem("sholla-totem")}catch(e){}try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}try{ktLock&&ktLock.release()}catch(e){}ktLock=null;render()}
+async function ktExitTry(){const p=($("ktPin").value||"").trim();if(!p)return;let ok=false;
+  if(ME.pinMes)ok=(await hashPin(p))===ME.pinMes;
+  else{try{const sec=(firebase.apps.find(a=>a.name==="sec"))||firebase.initializeApp(FB_CFG,"sec");const cr=await sec.auth().signInWithEmailAndPassword(ME.email,p);ok=!!(cr.user&&cr.user.uid===ME.uid);try{await sec.auth().signOut()}catch(e){}}catch(e){ok=false}}
+  if(ok)closeKT();else{$("ktPinMsg").textContent="Senha incorreta.";$("ktPin").value=""}}
+document.addEventListener("visibilitychange",async()=>{if(ktOn()&&document.visibilityState==="visible"&&navigator.wakeLock){try{ktLock=await navigator.wakeLock.request("screen")}catch(e){}}});
 /* ---------- modo TV ---------- */
 function tvOpen(){return $("tvWrap")&&!$("tvWrap").hidden}
 function tvFit(){const s=Math.min(innerWidth/1920,innerHeight/1080);$("tv").style.transform=`scale(${s})`}
@@ -1846,7 +1922,7 @@ function renderTV(){if(!tvOpen())return;const t=new Date(),f=filaToday(),bs=barb
   $("tvSA").textContent=(W.length?Math.round(W.reduce((a,b)=>a+b.w,0)/W.length):0)+" min";$("tvSD").textContent=f.n;
   if(!$("tvRun").innerHTML){const f2=fid(),ms=[`🎁 Complete ${f2.meta} cortes e ganhe 1 grátis — pergunte pelo seu cartão fidelidade`,"🎂 Aniversariante do mês ganha desconto","💈 Pix, débito e crédito","⭐ Em breve: Clube Sholla, planos mensais de corte"];
     const h=ms.map(m=>`<span>${m}</span>`).join("");$("tvRun").innerHTML=h+h}}
-function openTV(){$("tvWrap").hidden=false;tvFit();renderTV();try{const el=document.documentElement;(el.requestFullscreen||el.webkitRequestFullscreen||function(){}).call(el)}catch(e){}}
+function openTV(){$("tvWrap").hidden=false;tvFit();renderTV();try{const el=document.documentElement,pr=(el.requestFullscreen||el.webkitRequestFullscreen||function(){}).call(el);if(pr&&pr.catch)pr.catch(()=>{})}catch(e){}}
 function closeTV(){$("tvWrap").hidden=true;try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}}
 addEventListener("resize",()=>{if(tvOpen())tvFit()});
 setInterval(()=>{if(tvOpen())renderTV();else if(state.view==="lancar"&&filaToday().items.length)renderFila()},1000);
@@ -1949,6 +2025,17 @@ document.addEventListener("click",async ev=>{
   {const a=ev.target.closest&&ev.target.closest("[data-anivsent]");if(a){cliUpdate(a.dataset.anivsent,{anivEnv:todayISO().slice(0,4)});setTimeout(()=>{try{renderAniv()}catch(e){}},300)}}
   if(t&&t.dataset.foto){state.fotoIdx=+t.dataset.foto;$("fotoIn").value="";$("fotoIn").click();return}
   if(t&&t.dataset.fotorm){saveFoto(+t.dataset.fotorm,"");return}
+  if(ktOn()){ktIdle();const k=t&&t.dataset.kt,b=t&&t.dataset.ktb,sv=t&&t.dataset.kts;
+    if(t&&t.id==="ktExit"){KT.step=9;renderKT();return}
+    if(k==="start"){KT.step=1;KT.nome="";KT.pref="";KT.sv="";renderKT();return}
+    if(k==="back"){KT.step=Math.max(0,KT.step-1);renderKT();return}
+    if(k==="reset"){KT.step=0;KT.nome="";renderKT();return}
+    if(k==="nome"){const v=($("ktNome").value||"").trim();if(v.length<2){$("ktNome").focus();return}KT.nome=v.replace(/\s+/g," ");KT.step=2;renderKT();return}
+    if(b!=null&&t.hasAttribute("data-ktb")){KT.pref=b;KT.step=3;renderKT();return}
+    if(sv!=null&&t.hasAttribute("data-kts")){KT.sv=sv;ktAdd();return}
+    if(k==="exitok"){ktExitTry();return}
+    return}
+  if(t&&t.id==="ktOpen"){ev.preventDefault();openKT();return}
   if(t&&t.id==="flAdd"){filaAdd();return}
   if(t&&t.dataset.flcall){filaCall(t.dataset.flcall);return}
   if(t&&t.dataset.fldone){filaDone(t.dataset.fldone);return}
@@ -2055,6 +2142,7 @@ $("barbAdd").onclick=()=>{readDraft();draft.barbers.push({id:newId("b"),n:"",p:4
 $("svcAdd").onclick=()=>{readDraft();draft.services.push({n:"",v:0});drawAjustes();$("sn"+(draft.services.length-1)).focus()};
 $("discVal").addEventListener("input",()=>renderDisc());
 $("flNome").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();filaAdd()}});
+document.addEventListener("keydown",e=>{if(!ktOn()||e.key!=="Enter")return;if(e.target.id==="ktNome"){e.preventDefault();const b=document.querySelector('[data-kt="nome"]');b&&b.click()}if(e.target.id==="ktPin"){e.preventDefault();ktExitTry()}});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&tvOpen())closeTV()});
 async function saveFoto(i,url){readDraft();const b=draft.barbers[i];if(!b)return;b.foto=url;$("cfgMsg").textContent=url?"Salvando a foto…":"Removendo a foto…";
   try{await store.saveCfg(draft);state.cfg=Object.assign({},DEFAULT_CFG,JSON.parse(JSON.stringify(draft)));cfgShownFrom=null;drawAjustes();$("cfgMsg").textContent="";toast(url?"Foto de "+b.n+" salva.":"Foto removida.");render()}
